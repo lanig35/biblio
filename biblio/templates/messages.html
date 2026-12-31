@@ -1,0 +1,5 @@
+{# Messages flash. Catégories : success, info, warning, danger ; toute autre devient info. #}
+{% from "macros/etats.html" import alerte %}
+{% for categorie, message in get_flashed_messages(with_categories=true) %}
+  {{ alerte(message, categorie=categorie) }}
+{% endfor %}
