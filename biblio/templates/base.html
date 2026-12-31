@@ -1,0 +1,49 @@
+{#
+  Gabarit commun à toutes les pages web. Aucun JavaScript.
+
+  Blocs à remplir :
+    titre    titre de l'onglet
+    session  bouton de déconnexion (formulaire POST avec jeton CSRF)
+    contenu  corps de la page, dans <main>
+    page     remplace tout le corps, en-tête compris (page de connexion)
+
+  Variables facultatives :
+    navigation   liste de {"cle", "libelle", "url"}
+    page_active  clé du lien de la page courante
+#}
+<!doctype html>
+<html lang="fr" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre %}Catalogue{% endblock %} | Biblio</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+</head>
+<body>
+{% block page %}
+  <a class="visually-hidden-focusable position-absolute p-3 bg-body" href="#contenu">Aller au contenu</a>
+  <header class="bg-body-tertiary border-bottom border-5 border-primary-subtle">
+    <nav class="container-lg d-flex flex-wrap align-items-center gap-2 gap-md-4 py-3" aria-label="Navigation principale">
+      <a href="{{ request.script_root }}/" class="d-flex align-items-end gap-2 text-body text-decoration-none">
+        <img src="{{ url_for('static', filename='logo.svg') }}" width="28" height="28" alt="">
+        <span class="fs-5 fw-bold lh-1">Biblio</span>
+      </a>
+      {% if navigation %}
+      <div class="nav nav-underline order-3 order-md-0">
+        {% for lien in navigation %}
+        <a href="{{ lien.url }}" class="nav-link{{ ' active' if lien.cle == page_active else ' text-body' }}"{% if lien.cle == page_active %} aria-current="page"{% endif %}>{{ lien.libelle }}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div class="ms-auto">{% block session %}{% endblock %}</div>
+    </nav>
+  </header>
+  <main id="contenu" class="container-lg py-4 py-md-5">
+    {% include "messages.html" %}
+    {% block contenu %}{% endblock %}
+  </main>
+{% endblock %}
+</body>
+</html>

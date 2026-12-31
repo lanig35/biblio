@@ -1,0 +1,109 @@
+/* Thème Biblio, chargé après Bootstrap 5.3. Aucune classe ajoutée.
+   Pastels par support, disponibles avec les classes Bootstrap :
+     livre  #d5daf6  bg-primary-subtle
+     bd     #c9e8da  bg-success-subtle
+     cd     #fbddc8  bg-warning-subtle
+     dvd    #f3d0de  bg-danger-subtle
+   La couleur ne suffit jamais : toujours écrire aussi le nom du support. */
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("vendor/schibsted-grotesk/schibsted-grotesk-latin-ext-wght-normal.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+  unicode-range: U+D, U+20, U+A0, U+100-130, U+132-151, U+154-17E, U+18F, U+192, U+19D, U+1CD-1CE, U+1E6-1E7, U+1EA-1EB, U+1FA-1FF, U+218-21B, U+232-233, U+237, U+259, U+272, U+2BC, U+2C7, U+2DD, U+300-304, U+306-308, U+30B-30C, U+323, U+326-328, U+1E80-1E85, U+1E9E, U+1EF2-1EF3, U+1EF8-1EF9, U+2020, U+20A9, U+20B9-20BA, U+20BD, U+20BF, U+2113;
+}
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("vendor/schibsted-grotesk/schibsted-grotesk-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+  unicode-range: U+D, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+1FA-1FB, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+30A, U+323, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
+}
+
+:root,
+[data-bs-theme="light"] {
+  --bs-font-sans-serif: "Schibsted Grotesk", system-ui, sans-serif;
+  --bs-body-font-family: var(--bs-font-sans-serif);
+  --bs-body-color: #2a2f4f;
+  --bs-body-color-rgb: 42, 47, 79;
+  --bs-emphasis-color: #2a2f4f;
+  --bs-emphasis-color-rgb: 42, 47, 79;
+  --bs-body-bg: #ffffff;
+  --bs-body-bg-rgb: 255, 255, 255;
+  --bs-secondary-color: #5a607f;
+  --bs-secondary-color-rgb: 90, 96, 127;
+  --bs-tertiary-bg: #f3f4fb;
+  --bs-tertiary-bg-rgb: 243, 244, 251;
+  --bs-secondary-bg: #e8eaf6;
+  --bs-secondary-bg-rgb: 232, 234, 246;
+  --bs-border-color: #cfd3e8;
+  --bs-border-radius: .5rem;
+  --bs-border-radius-lg: .875rem;
+  --bs-primary: #4a5492;
+  --bs-primary-rgb: 74, 84, 146;
+  --bs-primary-bg-subtle: #d5daf6;
+  --bs-primary-border-subtle: #b3bbe8;
+  --bs-primary-text-emphasis: #333b70;
+  --bs-info-bg-subtle: #d5daf6;
+  --bs-info-border-subtle: #b3bbe8;
+  --bs-info-text-emphasis: #333b70;
+  --bs-success-bg-subtle: #c9e8da;
+  --bs-success-border-subtle: #9fd0ba;
+  --bs-success-text-emphasis: #1f4d3a;
+  --bs-warning-bg-subtle: #fbddc8;
+  --bs-warning-border-subtle: #efbd9c;
+  --bs-warning-text-emphasis: #6b3a17;
+  --bs-danger-bg-subtle: #f3d0de;
+  --bs-danger-border-subtle: #e2a5bd;
+  --bs-danger-text-emphasis: #742744;
+  --bs-form-invalid-color: #a13460;
+  --bs-form-invalid-border-color: #a13460;
+  --bs-link-color: #4a5492;
+  --bs-link-color-rgb: 74, 84, 146;
+  --bs-link-hover-color: #333b70;
+  --bs-link-hover-color-rgb: 51, 59, 112;
+  --bs-focus-ring-color: rgba(74, 84, 146, .35);
+}
+
+/* Bootstrap fixe ces variables sur le composant : il faut les redéfinir au même endroit. */
+.btn-primary {
+  --bs-btn-bg: #4a5492;
+  --bs-btn-border-color: #4a5492;
+  --bs-btn-hover-bg: #3d467d;
+  --bs-btn-hover-border-color: #3d467d;
+  --bs-btn-active-bg: #333b70;
+  --bs-btn-active-border-color: #333b70;
+  --bs-btn-disabled-bg: #4a5492;
+  --bs-btn-disabled-border-color: #4a5492;
+  --bs-btn-focus-shadow-rgb: 74, 84, 146;
+}
+.btn-outline-primary {
+  --bs-btn-color: #4a5492;
+  --bs-btn-border-color: #8c95c9;
+  --bs-btn-hover-bg: #d5daf6;
+  --bs-btn-hover-color: #333b70;
+  --bs-btn-hover-border-color: #8c95c9;
+  --bs-btn-active-bg: #b3bbe8;
+  --bs-btn-active-color: #2a2f4f;
+  --bs-btn-active-border-color: #8c95c9;
+  --bs-btn-focus-shadow-rgb: 74, 84, 146;
+}
+.btn-outline-secondary {
+  --bs-btn-color: #5a607f;
+  --bs-btn-border-color: #838cc0;
+  --bs-btn-hover-bg: #e8eaf6;
+  --bs-btn-hover-color: #2a2f4f;
+  --bs-btn-hover-border-color: #cfd3e8;
+  --bs-btn-active-bg: #d5daf6;
+  --bs-btn-active-color: #2a2f4f;
+  --bs-btn-active-border-color: #cfd3e8;
+  --bs-btn-focus-shadow-rgb: 74, 84, 146;
+}
+/* Contour à 3:1 sur blanc, seuil WCAG des champs. */
+.form-control {
+  border-color: #838cc0;
+}
+.form-control:focus {
+  border-color: #4a5492;
+  box-shadow: 0 0 0 .25rem rgba(74, 84, 146, .25);
+}
