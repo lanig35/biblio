@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "biblio"
+description = "Catalogue partagé de livres, BD, CD et DVD"
+readme = "README.md"
+requires-python = ">=3.13"
+dynamic = ["version"]
+dependencies = [
+    "flask>=3.1,<4",
+    "flask-smorest>=0.47,<0.48",
+    "python-dotenv>=1.0",
+    "requests>=2.32",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "responses>=0.25", "ruff>=0.12"]
+serveur = ["gunicorn>=23"]
+
+[tool.setuptools]
+packages = ["biblio", "biblio.api", "biblio.web"]
+
+[tool.setuptools.dynamic]
+version = { attr = "biblio.version.__version__" }
+
+[tool.setuptools.package-data]
+biblio = ["static/**/*", "templates/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S113", "T20"]
