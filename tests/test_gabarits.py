@@ -95,3 +95,32 @@ def test_dessin_du_support(app, nom):
     assert reponse.status_code == 200
     assert reponse.mimetype == "image/svg+xml"
     assert ElementTree.fromstring(reponse.data).tag.endswith("svg")
+
+
+@pytest.mark.parametrize(
+    ("note", "texte", "eteintes"),
+    [
+        (4, "4 sur 5", 1),
+        (4.3, "4,3 sur 5", 1),
+        (4.5, "4,5 sur 5", 0),
+        (1, "1 sur 5", 4),
+    ],
+)
+def test_note_sur_cinq(app, note, texte, eteintes):
+    html = rendre(
+        app,
+        '{% from "macros/avis.html" import note_sur_cinq %}{{ note_sur_cinq(note) }}',
+        note=note,
+    )
+    assert f"<span>{texte}</span>" in html
+    assert html.count("<svg") == html.count('aria-hidden="true"') == 5
+    assert html.count("opacity-25") == eteintes
+
+
+def test_coup_de_coeur(app):
+    html = rendre(
+        app,
+        '{% from "macros/avis.html" import coup_de_coeur %}{{ coup_de_coeur() }}',
+    )
+    assert "Coup de cœur" in html
+    assert html.count("<svg") == 1
