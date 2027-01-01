@@ -131,6 +131,8 @@ biblio serve                        # http://127.0.0.1:8770
 
 Sauf `/api/v1/sante`, tout demande une connexion.
 
+Pour essayer l'API pas à pas, sur une base de démonstration : [docs/api-curl.md](docs/api-curl.md).
+
 ## Recherche
 
 - **Catalogue** : un ou plusieurs mots, cherchés dans le titre et le nom des personnes.
