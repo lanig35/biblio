@@ -3,10 +3,13 @@
   {% from "macros/etats.html" import alerte, vide %}
 #}
 
-{# Alerte, avec un titre et une action facultatifs. #}
+{#
+  Alerte, avec un titre et une action facultatifs.
+  « info » s'affiche en « primary » : le jaune des couleurs info est réservé aux disques.
+#}
 {% macro alerte(message, titre=none, categorie="danger", action_url=none, action_libelle=none) %}
 {% set type = categorie if categorie in ["success", "info", "warning", "danger"] else "info" %}
-<div class="alert alert-{{ type }} d-flex flex-wrap align-items-center gap-3 mb-4" role="{{ 'alert' if type in ['warning', 'danger'] else 'status' }}">
+<div class="alert alert-{{ 'primary' if type == 'info' else type }} d-flex flex-wrap align-items-center gap-3 mb-4" role="{{ 'alert' if type in ['warning', 'danger'] else 'status' }}">
   <div class="flex-grow-1">
     {% if titre %}<strong class="d-block">{{ titre }}</strong>{% endif %}
     {{ message }}

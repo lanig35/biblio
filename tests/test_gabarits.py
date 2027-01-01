@@ -2,6 +2,7 @@
 
 import re
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 from flask import Flask, flash, render_template_string
@@ -71,7 +72,7 @@ def test_message_flash_echappe(app):
         html = render_template_string(PAGE)
     assert "&lt;b&gt;Raté&lt;/b&gt;" in html
     assert "alert-danger" in html
-    assert "alert-info" in html
+    assert "alert-primary" in html
 
 
 @pytest.mark.parametrize("avec_action", [True, False])
@@ -84,3 +85,13 @@ def test_etat_vide(app, avec_action):
     )
     assert "Catalogue vide" in html
     assert ("btn-primary" in html) is avec_action
+
+
+@pytest.mark.parametrize(
+    "nom", ["livre", "bd", "cd", "disque", "dvd-film", "dvd-serie"]
+)
+def test_dessin_du_support(app, nom):
+    reponse = app.test_client().get(f"/static/illustrations/support-{nom}.svg")
+    assert reponse.status_code == 200
+    assert reponse.mimetype == "image/svg+xml"
+    assert ElementTree.fromstring(reponse.data).tag.endswith("svg")
