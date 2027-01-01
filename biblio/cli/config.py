@@ -13,6 +13,8 @@ from ..config import (
 from .commun import demander_secret
 from .sorties import Colonnes, Ligne, afficher, ajouter_options, en_chaine, message
 
+CLES = tuple(PARAMETRES)  # proposées par la complétion
+
 COLONNES = Colonnes(
     toutes=(
         "cle",
@@ -46,7 +48,7 @@ def ajouter(commandes: argparse._SubParsersAction) -> None:
     show.set_defaults(executer=montrer, lecture=True)
 
     get = actions.add_parser("get", help="afficher un paramètre")
-    get.add_argument("cle", metavar="FAMILLE.NOM")
+    get.add_argument("cle", metavar="FAMILLE.NOM").candidats = CLES
     get.set_defaults(executer=lire, lecture=True)
 
     set_ = actions.add_parser(
@@ -55,12 +57,12 @@ def ajouter(commandes: argparse._SubParsersAction) -> None:
         description="Un mot de passe se saisit au clavier, ou arrive par l'entrée "
         "standard, mais jamais sur la ligne de commande.",
     )
-    set_.add_argument("cle", metavar="FAMILLE.NOM")
+    set_.add_argument("cle", metavar="FAMILLE.NOM").candidats = CLES
     set_.add_argument("valeur", nargs="?")
     set_.set_defaults(executer=definir)
 
     unset = actions.add_parser("unset", help="revenir à la valeur par défaut")
-    unset.add_argument("cle", metavar="FAMILLE.NOM")
+    unset.add_argument("cle", metavar="FAMILLE.NOM").candidats = CLES
     unset.set_defaults(executer=retirer)
 
     for action in (show, get, set_, unset):

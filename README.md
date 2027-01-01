@@ -95,6 +95,19 @@ Toutes les commandes qui affichent un résultat ont ces options.
 Seul le résultat va sur la sortie standard, les messages vont sur la sortie d'erreur.
 Codes de retour : 0 succès, 1 échec, 2 arguments invalides.
 
+### Complétion avec la touche Tab
+
+Commandes, options, paramètres et colonnes se complètent dans bash. Le paquet
+`bash-completion` est nécessaire :
+
+```bash
+mkdir -p ~/.local/share/bash-completion/completions
+biblio completion bash > ~/.local/share/bash-completion/completions/biblio
+```
+
+Ouvrez ensuite un nouveau terminal. Recréez ce fichier après chaque mise à jour de Biblio.
+Pour un essai dans le terminal ouvert, sans rien installer : `source <(biblio completion bash)`
+
 ## Démarrage
 
 ```bash
