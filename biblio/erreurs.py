@@ -1,13 +1,15 @@
 """Réponses d'erreur : JSON sous /api, page HTML ailleurs."""
 
+import logging
 from http import HTTPStatus
 
-from flask import Flask, current_app, render_template
+from flask import Flask, render_template
 from flask.typing import ResponseReturnValue
 from werkzeug.exceptions import HTTPException
 
 from .acces import ErreurAcces, est_api
 from .couchdb import ErreurCouchDB
+from .journal import evenement
 from .saisie import SaisieInvalide
 
 MESSAGES = {
@@ -46,10 +48,21 @@ def erreur_saisie(erreur: SaisieInvalide) -> ResponseReturnValue:
     return repondre(400, MESSAGES[400], {"json": erreur.erreurs})
 
 
+def signaler_couchdb(erreur: ErreurCouchDB) -> None:
+    """Journalise une panne ou une réponse inattendue de CouchDB."""
+    evenement(
+        "couchdb.erreur",
+        "CouchDB ne répond pas comme prévu",
+        logging.ERROR,
+        statut=erreur.statut,
+        detail=erreur,
+    )
+
+
 def erreur_couchdb(erreur: ErreurCouchDB) -> ResponseReturnValue:
     """Erreur du client CouchDB. Le détail va dans le journal, pas dans la réponse."""
     if erreur.code >= 500:
-        current_app.logger.error("CouchDB : %s", erreur)
+        signaler_couchdb(erreur)
     return repondre(erreur.code, erreur.message)
 
 

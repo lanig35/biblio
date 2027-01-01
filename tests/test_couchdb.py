@@ -90,4 +90,4 @@ def test_requete_sans_index_signalee(couchdb, serveur, caplog):
     reponse = {"docs": [], "bookmark": "nil", "warning": "No matching index found"}
     serveur.post(f"{URL}/biblio/_find", json=reponse)
     couchdb.chercher("biblio", {"titre": "T"})
-    assert "No matching index found" in caplog.text
+    assert caplog.records[0].champs["detail"] == "No matching index found"

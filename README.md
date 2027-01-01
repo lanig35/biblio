@@ -100,6 +100,59 @@ Un compte n'entre dans Biblio que s'il a le rôle `biblio` ou `biblio_admin`.
 
 La durée d'une connexion est celle de CouchDB : 10 minutes d'inactivité par défaut.
 
+## Journal
+
+Biblio trace les connexions, la gestion des comptes, les changements de profil et de
+configuration, les appels de la commande `biblio` et les erreurs. Jamais un mot de passe.
+
+Par défaut, tout va dans journald. Sans journald, `biblio serve` écrit sur la sortie d'erreur.
+
+```bash
+journalctl -t biblio -f                                  # suivre, commandes comprises
+journalctl -t biblio -p warning --since today            # problèmes du jour
+journalctl -t biblio BIBLIO_EVENEMENT=connexion.refusee  # un seul événement
+journalctl -t biblio BIBLIO_COMPTE=alice -o json-pretty  # tous les champs
+```
+
+Un compte ordinaire ne voit que ses propres messages : ajoutez-le au groupe `systemd-journal`.
+
+| Paramètre | Effet |
+|---|---|
+| `journal.niveau` | `debug`, `info` (par défaut), `warning` ou `error`. Les commandes de lecture sont au niveau `debug`, sauf échec |
+| `journal.journald` | `false` pour ne pas écrire dans journald |
+| `journal.fichier` | Écrit aussi dans ce fichier. Son dossier doit exister |
+| `journal.format` | Format du fichier : `texte` ou `json` |
+| `journal.rsyslog_adresse` | Envoie aussi à cette machine rsyslog |
+| `journal.rsyslog_port`, `journal.rsyslog_protocole` | 514 et `udp` par défaut |
+
+`journal.niveau` remplace `general.niveau_journal`. Pour retirer l'ancien réglage :
+`biblio config unset general.niveau_journal`.
+
+Le fichier doit être accessible en écriture à tous les comptes qui lancent `biblio`. Sa
+rotation se fait avec `logrotate`, sans redémarrer Biblio et sans `copytruncate` :
+
+```
+/var/log/biblio/biblio.log {
+    weekly
+    rotate 8
+    compress
+    delaycompress
+    missingok
+    notifempty
+}
+```
+
+Sur la machine rsyslog, il faut activer la réception, par exemple dans
+`/etc/rsyslog.d/biblio.conf` :
+
+```
+module(load="imudp")
+input(type="imudp" port="514")
+if $programname == "biblio" then /var/log/biblio.log
+```
+
+Les messages y circulent en clair, avec des noms de comptes et des adresses IP.
+
 ## Tests
 
 ```bash

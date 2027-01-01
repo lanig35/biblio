@@ -7,7 +7,7 @@ import sys
 import pytest
 import responses
 
-from biblio import create_app
+from biblio import create_app, journal
 from biblio.cli import main
 from biblio.config import Configuration
 
@@ -27,6 +27,8 @@ def fichier_config(monkeypatch, tmp_path):
     """Isole les tests de la configuration de la machine."""
     for nom in [nom for nom in os.environ if nom.startswith("BIBLIO_")]:
         monkeypatch.delenv(nom)
+    # Les tests ne doivent rien écrire dans le journal de la machine.
+    monkeypatch.setattr(journal, "SOCKET_JOURNALD", tmp_path / "absent")
     chemin = tmp_path / "config" / "config.ini"
     monkeypatch.setenv("BIBLIO_CONFIG", str(chemin))
     return chemin

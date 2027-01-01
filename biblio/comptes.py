@@ -9,6 +9,7 @@ from typing import Any
 
 from .acces import ROLE, ROLE_ADMIN
 from .couchdb import ClientCouchDB
+from .journal import evenement
 
 BASE = "_users"
 PREFIXE = "org.couchdb.user:"
@@ -55,6 +56,7 @@ def creer(
         "password": mot_de_passe,
     }
     client.ecrire(BASE, document)
+    evenement("compte.cree", "Compte créé", compte=nom, administrateur=admin)
 
 
 def _changer_roles(
@@ -80,12 +82,20 @@ def ouvrir_acces(
     """
     voulus = {ROLE, ROLE_ADMIN} if admin else {ROLE}
     change, roles = _changer_roles(client, nom, ajouter=voulus, retirer=set())
-    return change, ROLE_ADMIN in roles
+    administrateur = ROLE_ADMIN in roles
+    if change:
+        evenement(
+            "compte.ouvert", "Accès ouvert", compte=nom, administrateur=administrateur
+        )
+    return change, administrateur
 
 
 def retirer_acces(client: ClientCouchDB, nom: str) -> bool:
     """Retire l'accès à Biblio. Le compte CouchDB est conservé."""
-    return _changer_roles(client, nom, ajouter=set(), retirer={ROLE, ROLE_ADMIN})[0]
+    change, _ = _changer_roles(client, nom, ajouter=set(), retirer={ROLE, ROLE_ADMIN})
+    if change:
+        evenement("compte.retire", "Accès retiré", compte=nom)
+    return change
 
 
 def lister(client: ClientCouchDB) -> list[tuple[str, bool]]:

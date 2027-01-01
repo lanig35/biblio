@@ -25,7 +25,7 @@ def ajouter(commandes: argparse._SubParsersAction) -> None:
     actions = compte.add_subparsers(dest="action", required=True, metavar="ACTION")
 
     lister_ = actions.add_parser("lister", help="afficher les comptes qui ont accès")
-    lister_.set_defaults(executer=lister)
+    lister_.set_defaults(executer=lister, lecture=True)
     ajouter_options(lister_, LISTE)
 
     ouvrir_ = actions.add_parser(
