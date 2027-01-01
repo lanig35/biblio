@@ -128,30 +128,8 @@ Un compte ordinaire ne voit que ses propres messages : ajoutez-le au groupe `sys
 `journal.niveau` remplace `general.niveau_journal`. Pour retirer l'ancien réglage :
 `biblio config unset general.niveau_journal`.
 
-Le fichier doit être accessible en écriture à tous les comptes qui lancent `biblio`. Sa
-rotation se fait avec `logrotate`, sans redémarrer Biblio et sans `copytruncate` :
-
-```
-/var/log/biblio/biblio.log {
-    weekly
-    rotate 8
-    compress
-    delaycompress
-    missingok
-    notifempty
-}
-```
-
-Sur la machine rsyslog, il faut activer la réception, par exemple dans
-`/etc/rsyslog.d/biblio.conf` :
-
-```
-module(load="imudp")
-input(type="imudp" port="514")
-if $programname == "biblio" then /var/log/biblio.log
-```
-
-Les messages y circulent en clair, avec des noms de comptes et des adresses IP.
+Le fichier grossit sans limite si `logrotate` n'est pas configuré. Installation, réglage et
+vérification, pour le fichier comme pour rsyslog : [docs/journalisation.md](docs/journalisation.md).
 
 ## Tests
 
