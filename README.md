@@ -42,8 +42,39 @@ entre Biblio et CouchDB : à réserver à un réseau local de confiance.
 Ces commandes agissent sur le fichier de la machine où elles sont lancées. Les secrets
 sont masqués. Une modification faite par la commande efface les commentaires du fichier.
 
-- Variable d'environnement : `BIBLIO_COUCHDB_PORT` pour `couchdb.port`, et ainsi de suite.
-- `BIBLIO_CONFIG` désigne un autre fichier.
+### Paramètres et variables d'environnement
+
+Une variable d'environnement est prioritaire sur le fichier. Une variable vide est ignorée.
+
+| Paramètre | Variable d'environnement | Défaut | Rôle |
+|---|---|---|---|
+| `journal.niveau` | `BIBLIO_JOURNAL_NIVEAU` | `info` | Gravité minimale des événements gardés |
+| `journal.journald` | `BIBLIO_JOURNAL_JOURNALD` | `true` | Écrire dans journald, s'il est présent |
+| `journal.fichier` | `BIBLIO_JOURNAL_FICHIER` | – | Fichier où écrire aussi les événements |
+| `journal.format` | `BIBLIO_JOURNAL_FORMAT` | `texte` | Format du fichier |
+| `journal.rsyslog_adresse` | `BIBLIO_JOURNAL_RSYSLOG_ADRESSE` | – | Machine rsyslog où envoyer aussi les événements |
+| `journal.rsyslog_port` | `BIBLIO_JOURNAL_RSYSLOG_PORT` | `514` | Port de rsyslog |
+| `journal.rsyslog_protocole` | `BIBLIO_JOURNAL_RSYSLOG_PROTOCOLE` | `udp` | Protocole vers rsyslog |
+| `serveur.adresse` | `BIBLIO_SERVEUR_ADRESSE` | `127.0.0.1` | Adresse d'écoute de Biblio |
+| `serveur.port` | `BIBLIO_SERVEUR_PORT` | `8770` | Port d'écoute de Biblio |
+| `serveur.https` | `BIBLIO_SERVEUR_HTTPS` | `false` | Biblio est servie en HTTPS |
+| `serveur.cle_secrete` | `BIBLIO_SERVEUR_CLE_SECRETE` | – | Signature des sessions, créée au premier démarrage |
+| `couchdb.url` | `BIBLIO_COUCHDB_URL` | `http://127.0.0.1` | Adresse de CouchDB, sans le port |
+| `couchdb.port` | `BIBLIO_COUCHDB_PORT` | `5984` | Port de CouchDB |
+| `couchdb.utilisateur` | `BIBLIO_COUCHDB_UTILISATEUR` | – | Compte de service, administrateur CouchDB |
+| `couchdb.mot_de_passe` | `BIBLIO_COUCHDB_MOT_DE_PASSE` | – | Mot de passe du compte de service |
+| `couchdb.base` | `BIBLIO_COUCHDB_BASE` | `biblio` | Base de données de Biblio |
+| `couchdb.delai` | `BIBLIO_COUCHDB_DELAI` | `10` | Attente maximale, en secondes |
+| `comptes.longueur_mot_de_passe` | `BIBLIO_COMPTES_LONGUEUR_MOT_DE_PASSE` | `8` | Nombre minimal de caractères d'un mot de passe |
+| `comptes.taille_photo` | `BIBLIO_COMPTES_TAILLE_PHOTO` | `5` | Taille maximale d'une photo de profil, en Mo |
+| `catalogue.documents_par_page` | `BIBLIO_CATALOGUE_DOCUMENTS_PAR_PAGE` | `12` | Documents affichés sur une page du catalogue |
+
+- « – » : aucune valeur par défaut. `couchdb.utilisateur` et `couchdb.mot_de_passe` sont obligatoires.
+- `BIBLIO_CONFIG` désigne un autre fichier de configuration. Elle n'existe qu'en variable.
+
+```bash
+BIBLIO_SERVEUR_PORT=8771 biblio serve      # pour une seule commande
+```
 
 ### Formats de sortie
 
