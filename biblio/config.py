@@ -155,6 +155,16 @@ PARAMETRES = {
             64,
             immediat=True,
         ),
+        Parametre(
+            "comptes",
+            "taille_photo",
+            "Taille maximale d'une photo de profil, en Mo",
+            5,
+            int,
+            1,
+            20,
+            immediat=True,
+        ),
     )
 }
 FAMILLES = tuple(dict.fromkeys(p.famille for p in PARAMETRES.values()))

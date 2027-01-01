@@ -1,0 +1,21 @@
+{#
+  Champ de formulaire avec son étiquette flottante et ses erreurs.
+  {% from "web/champs.html" import champ %}
+#}
+{% macro champ(nom, libelle, valeur="", type="text", erreurs=none, aide=none, autocomplete=none, requis=false, lecture=false, maxlength=none) %}
+{% set decrit = (["erreur-" ~ nom] if erreurs else []) + (["aide-" ~ nom] if aide else []) %}
+<div>
+  <div class="form-floating">
+    <input type="{{ type }}" id="{{ nom }}"{% if not lecture %} name="{{ nom }}"{% endif %} class="form-control{{ ' is-invalid' if erreurs }}{{ ' bg-body-tertiary' if lecture }}" placeholder="{{ libelle }}" value="{{ valeur }}"
+      {%- if autocomplete %} autocomplete="{{ autocomplete }}"{% endif %}
+      {%- if maxlength %} maxlength="{{ maxlength }}"{% endif %}
+      {%- if requis %} required{% endif %}
+      {%- if lecture %} readonly{% endif %}
+      {%- if erreurs %} aria-invalid="true"{% endif %}
+      {%- if decrit %} aria-describedby="{{ decrit | join(' ') }}"{% endif %}>
+    <label for="{{ nom }}">{{ libelle }}</label>
+  </div>
+  {% if erreurs %}<div id="erreur-{{ nom }}" class="invalid-feedback d-block">{{ erreurs | join(" ") }}</div>{% endif %}
+  {% if aide %}<div id="aide-{{ nom }}" class="form-text">{{ aide }}</div>{% endif %}
+</div>
+{% endmacro %}

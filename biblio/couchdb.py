@@ -80,14 +80,23 @@ class ClientCouchDB:
         return getattr(self._local, nom)
 
     def _envoyer(
-        self, session: requests.Session, methode: str, *chemin: str, **options: Any
+        self,
+        session: requests.Session,
+        methode: str,
+        *chemin: str,
+        brut: bool = False,
+        **options: Any,
     ) -> tuple[Any, str | None]:
-        """Envoie une requête. Renvoie le JSON et le cookie AuthSession éventuel."""
+        """Envoie une requête. Renvoie le JSON et le cookie AuthSession éventuel.
+
+        Avec `brut`, renvoie les octets reçus à la place du JSON.
+        """
         url = "/".join([self.url, *(quote(partie, safe="") for partie in chemin)])
         try:
             reponse = session.request(methode, url, timeout=self._delai, **options)
             reponse.raise_for_status()
-            return reponse.json(), reponse.cookies.get("AuthSession")
+            contenu = reponse.content if brut else reponse.json()
+            return contenu, reponse.cookies.get("AuthSession")
         except (requests.ConnectionError, requests.Timeout) as erreur:
             raise Injoignable(f"{methode} {url} : {erreur}") from erreur
         except requests.HTTPError as erreur:
@@ -154,6 +163,34 @@ class ClientCouchDB:
     def supprimer(self, base: str, identifiant: str, rev: str) -> None:
         """Supprime la révision `rev` du document."""
         self._requete("DELETE", base, identifiant, params={"rev": rev})
+
+    def lire_piece(self, base: str, identifiant: str, nom: str) -> bytes:
+        """Lit une pièce jointe."""
+        return self._requete("GET", base, identifiant, nom, brut=True)
+
+    def joindre(
+        self,
+        base: str,
+        identifiant: str,
+        nom: str,
+        contenu: bytes,
+        type_: str,
+        rev: str,
+    ) -> None:
+        """Ajoute ou remplace une pièce jointe. Change le `_rev` du document."""
+        self._requete(
+            "PUT",
+            base,
+            identifiant,
+            nom,
+            params={"rev": rev},
+            data=contenu,
+            headers={"Content-Type": type_},
+        )
+
+    def detacher(self, base: str, identifiant: str, nom: str, rev: str) -> None:
+        """Supprime une pièce jointe. Change le `_rev` du document."""
+        self._requete("DELETE", base, identifiant, nom, params={"rev": rev})
 
     def chercher(
         self,

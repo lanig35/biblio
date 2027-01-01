@@ -35,7 +35,10 @@ def test_show_text(lancer):
 
 def test_show_une_famille(lancer):
     _, sortie, _ = lancer("config", "show", "comptes", "--format", "plain")
-    assert sortie == "comptes.longueur_mot_de_passe\t8\tdéfaut\n"
+    assert sortie.splitlines() == [
+        "comptes.longueur_mot_de_passe\t8\tdéfaut",
+        "comptes.taille_photo\t5\tdéfaut",
+    ]
 
 
 def test_show_json(lancer):
@@ -63,6 +66,7 @@ def test_colonnes_dans_l_ordre_demande(lancer):
         ["VALEUR", "NOM"],
         ["------", "---------------------"],
         ["8", "longueur_mot_de_passe"],
+        ["5", "taille_photo"],
     ]
 
 

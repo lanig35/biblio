@@ -4,6 +4,7 @@ from flask import (
     Blueprint,
     current_app,
     flash,
+    g,
     redirect,
     render_template,
     request,
@@ -16,12 +17,30 @@ from ..couchdb import Injoignable, client
 
 bp = Blueprint("web", __name__)
 
+LIENS = (
+    ("catalogue", "Catalogue", "web.accueil"),
+    ("profil", "Mon profil", "web.profil"),
+)
+
+
+@bp.app_context_processor
+def navigation() -> dict[str, list[dict[str, str]]]:
+    """Liens de l'en-tête, pour une personne connectée."""
+    if not g.get("utilisateur"):
+        return {}
+    return {
+        "navigation": [
+            {"cle": cle, "libelle": libelle, "url": url_for(route)}
+            for cle, libelle, route in LIENS
+        ]
+    }
+
 
 @bp.get("/")
 def accueil() -> str:
     """Page d'accueil provisoire, remplacée par le catalogue."""
     schema.verifier(client(), current_app.config["COUCHDB_DB"])
-    return render_template("web/accueil.html")
+    return render_template("web/accueil.html", page_active="catalogue")
 
 
 @bp.route("/connexion", methods=["GET", "POST"])
@@ -59,3 +78,7 @@ def deconnexion() -> ResponseReturnValue:
     acces.deconnecter()
     flash("Vous êtes déconnecté.", "success")
     return redirect(url_for("web.connexion"), 303)
+
+
+# Importé à la fin : ce module ajoute ses routes à `bp`.
+from . import profil  # noqa: E402, F401

@@ -28,6 +28,14 @@ def verifier_nom(nom: str) -> None:
         )
 
 
+def verifier_mot_de_passe(mot_de_passe: str, longueur_minimale: int) -> None:
+    """Contrôle un nouveau mot de passe."""
+    if len(mot_de_passe) < longueur_minimale:
+        raise CompteInvalide(
+            f"Le mot de passe doit avoir au moins {longueur_minimale} caractères."
+        )
+
+
 def creer(
     client: ClientCouchDB,
     nom: str,
@@ -38,10 +46,7 @@ def creer(
 ) -> None:
     """Crée un compte CouchDB qui a accès à Biblio."""
     verifier_nom(nom)
-    if len(mot_de_passe) < longueur_minimale:
-        raise CompteInvalide(
-            f"Le mot de passe doit avoir au moins {longueur_minimale} caractères."
-        )
+    verifier_mot_de_passe(mot_de_passe, longueur_minimale)
     document = {
         "_id": PREFIXE + nom,
         "type": "user",
