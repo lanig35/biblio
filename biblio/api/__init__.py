@@ -3,8 +3,9 @@
 from flask import Flask
 from flask_smorest import Api
 
+from .. import fiches
 from ..version import __version__
-from . import profil, sante, session
+from . import documents, profil, sante, session
 
 PREFIXE = "/api/v1"
 
@@ -29,7 +30,10 @@ def init_app(app: Flask) -> None:
         "session",
         {"type": "apiKey", "in": "cookie", "name": app.config["SESSION_COOKIE_NAME"]},
     )
+    for cle, schema in fiches.DETAILS.items():
+        api.spec.components.schema(f"Details{cle.capitalize()}", schema=schema)
     api.register_blueprint(sante.bp, url_prefix=f"{PREFIXE}/sante")
     api.register_blueprint(session.bp, url_prefix=f"{PREFIXE}/session")
+    api.register_blueprint(documents.bp, url_prefix=f"{PREFIXE}/documents")
     api.register_blueprint(profil.bp, url_prefix=f"{PREFIXE}/profil")
     api.register_blueprint(profil.bp_utilisateurs, url_prefix=f"{PREFIXE}/utilisateurs")

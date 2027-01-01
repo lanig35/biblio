@@ -2,7 +2,7 @@
 
 Catalogue partagé de livres, BD, CD et DVD. Application Flask, données dans CouchDB.
 
-Version actuelle : connexion, profil, gestion des accès, configuration, API documentée.
+Version actuelle : catalogue des livres, BD, CD, disques et DVD, profil, gestion des accès, API documentée.
 
 ## Installation
 
@@ -68,7 +68,7 @@ Codes de retour : 0 succès, 1 échec, 2 arguments invalides.
 
 ```bash
 biblio admin check-db               # vérifie CouchDB, le compte de service et la base
-biblio admin init-db                # crée la base et les index ; peut être relancée
+biblio admin init-db                # à relancer après chaque mise à jour
 biblio compte ajouter alain --admin # donne l'accès à un premier compte
 biblio serve                        # http://127.0.0.1:8770
 ```

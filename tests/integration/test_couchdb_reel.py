@@ -60,7 +60,7 @@ def client(base, tmp_path):
     with app.app_context():
         couchdb = app.extensions["couchdb"]
         elements = schema.initialiser(couchdb, base)
-        assert len(elements) == 1 + len(schema.INDEX)
+        assert len(elements) == 2 + len(schema.INDEX)
         assert all(cree for _, _, cree in elements)
         yield couchdb
 
@@ -72,7 +72,7 @@ def test_initialisation_repetee(client, base):
 def test_controle_de_la_base(client, base):
     assert "_admin" in client.roles_service()
     assert client.version()
-    assert client.noms_index(base) >= set(schema.INDEX)
+    assert schema.manquants(client, base) == []
 
 
 def test_base_fermee_aux_anonymes(client, base):
@@ -190,3 +190,60 @@ def test_profil_complet(client, nom):
     profil = navigateur.delete("/api/v1/profil/avatar").json
     assert profil["photo"] is False
     assert navigateur.get(profil["avatar"]).mimetype == "image/svg+xml"
+
+
+def test_documents_complets(client, nom):
+    """Catalogue, visibilité, doublons et conflits, avec deux personnes."""
+    autre = f"{nom}_b"
+    navigateurs = []
+    try:
+        for compte in (nom, autre):
+            comptes.creer(client, compte, "mot-de-passe-test", longueur_minimale=8)
+            navigateur = current_app.test_client()
+            corps = {"identifiant": compte, "mot_de_passe": "mot-de-passe-test"}
+            assert navigateur.post("/api/v1/session", json=corps).status_code == 201
+            navigateurs.append(navigateur)
+        moi, lui = navigateurs
+        adresse = "/api/v1/documents"
+
+        for titre, prive in (("étoile", False), ("Zoo", False), ("Ballon", True)):
+            corps = {
+                "support": "livre",
+                "titre": titre,
+                "prive": prive,
+                "genres": ["Conte", titre],
+                "code": "9782070360420",
+            }
+            reponse = moi.post(adresse, json=corps)
+            assert reponse.status_code == 201, reponse.text
+        prive = reponse.json
+
+        page = moi.get(f"{adresse}?taille=2").json
+        assert [d["titre"] for d in page["documents"]] == ["Ballon", "étoile"]
+        assert (page["total"], page["pages"]) == (3, 2)
+        page = moi.get(f"{adresse}?taille=2&page=2").json
+        assert [d["titre"] for d in page["documents"]] == ["Zoo"]
+        page = lui.get(adresse).json
+        assert [d["titre"] for d in page["documents"]] == ["étoile", "Zoo"]
+        assert page["total"] == 2
+        assert lui.get(f"{adresse}/{prive['id']}").status_code == 404
+
+        assert len(prive["doublons"]) == 2
+        formulaire = lui.get("/documents/ajouter/livre").text
+        assert "conte" in formulaire
+        assert "ballon" not in formulaire
+
+        champs = ("support", "titre", "code", "genres", "_rev")
+        corps = {champ: prive[champ] for champ in champs}
+        modifie = moi.put(f"{adresse}/{prive['id']}", json=corps)
+        assert modifie.json["prive"] is False
+        assert moi.put(f"{adresse}/{prive['id']}", json=corps).status_code == 409
+        assert lui.get(adresse).json["total"] == 3
+        rev = modifie.json["_rev"]
+        suppression = f"{adresse}/{prive['id']}?_rev={rev}"
+        assert lui.delete(suppression).status_code == 403
+        assert moi.delete(suppression).status_code == 204
+        assert moi.get(adresse).json["total"] == 2
+    finally:
+        document = client.lire(comptes.BASE, comptes.PREFIXE + autre)
+        client.supprimer(comptes.BASE, document["_id"], document["_rev"])

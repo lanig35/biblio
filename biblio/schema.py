@@ -1,5 +1,7 @@
 """Création et contrôle de la base de l'application."""
 
+from typing import Any
+
 from .couchdb import BaseAbsente, ClientCouchDB, Introuvable
 from .journal import evenement
 
@@ -7,7 +9,59 @@ INDEX = {
     "type-titre": ["type", "titre"],
     "type-document": ["type", "document"],
     "type-auteur": ["type", "auteur"],
+    "type-code": ["type", "code"],
 }
+
+# Clé des vues : None pour un document commun, sinon le seul qui peut le voir.
+VUES = "catalogue"
+DEFINITION_VUES = {
+    "language": "javascript",
+    "views": {
+        "visibles": {
+            "map": (
+                "function (doc) { if (doc.type === 'document') { "
+                "emit(doc.prive ? doc.proprietaire : null, null); } }"
+            ),
+            "reduce": "_count",
+        },
+        "genres": {
+            "map": (
+                "function (doc) { if (doc.type === 'document') { "
+                "doc.genres.forEach(function (genre) { "
+                "emit([doc.prive ? doc.proprietaire : null, genre], null); }); } }"
+            ),
+            "reduce": "_count",
+        },
+    },
+}
+
+
+def _vues_enregistrees(client: ClientCouchDB, base: str) -> dict[str, Any]:
+    try:
+        return client.lire(base, f"_design/{VUES}")
+    except Introuvable:
+        return {}
+
+
+def _vues_a_jour(document: dict[str, Any]) -> bool:
+    return all(document.get(cle) == val for cle, val in DEFINITION_VUES.items())
+
+
+def _installer_vues(client: ClientCouchDB, base: str) -> bool:
+    """Crée ou met à jour les vues. Renvoie False si elles étaient à jour."""
+    document = _vues_enregistrees(client, base)
+    if _vues_a_jour(document):
+        return False
+    client.ecrire(base, {**document, "_id": f"_design/{VUES}", **DEFINITION_VUES})
+    return True
+
+
+def manquants(client: ClientCouchDB, base: str) -> list[str]:
+    """Index et vues absents, ou d'une version précédente de Biblio."""
+    noms = sorted(set(INDEX) - client.noms_index(base))
+    if not _vues_a_jour(_vues_enregistrees(client, base)):
+        noms.append(f"vues {VUES}")
+    return noms
 
 
 def initialiser(client: ClientCouchDB, base: str) -> list[tuple[str, str, bool]]:
@@ -26,6 +80,7 @@ def initialiser(client: ClientCouchDB, base: str) -> list[tuple[str, str, bool]]
             ("index", nom, client.creer_index(base, nom, champs))
             for nom, champs in INDEX.items()
         ),
+        ("vues", VUES, _installer_vues(client, base)),
     ]
     evenement(
         "base.initialisee",

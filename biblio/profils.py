@@ -88,6 +88,15 @@ def lire(identifiant: str) -> Profil:
     return _profil(_document(identifiant))
 
 
+def nom_affiche(identifiant: str) -> str:
+    """Nom à montrer aux autres, même si la personne n'a plus accès à Biblio."""
+    try:
+        document = client().lire(BASE, PREFIXE + identifiant)
+    except Introuvable:
+        return identifiant
+    return document.get(CHAMP, {}).get("nom") or identifiant
+
+
 def modifier(identifiant: str, *, nom: str, mail: str, rev: str) -> Profil:
     """Change le nom et le mail. Lève `Conflit` si `rev` est périmé."""
     document = _document(identifiant)

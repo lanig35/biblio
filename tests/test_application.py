@@ -14,16 +14,10 @@ def test_sante(navigateur, serveur):
     assert reponse.json == {"statut": "ok"}
 
 
-def test_accueil(connecte, serveur):
-    serveur.get(f"{URL}/biblio", json={"db_name": "biblio"})
-    reponse = connecte.get("/")
-    assert reponse.status_code == 200
-    assert reponse.text.count("btn-primary") == 1
-    assert "Se déconnecter" in reponse.text
-
-
 def test_couchdb_eteint(connecte, serveur):
-    serveur.get(f"{URL}/biblio", body=requests.ConnectionError("détail interne"))
+    panne = requests.ConnectionError("détail interne")
+    serveur.get(f"{URL}/biblio", body=panne)
+    serveur.post(f"{URL}/biblio/_find", body=panne)
     api = connecte.get("/api/v1/sante")
     page = connecte.get("/")
     assert api.status_code == page.status_code == 503

@@ -1,0 +1,17 @@
+{% extends "web/page.html" %}
+{% from "web/elements.html" import ariane, dessin %}
+{% block titre %}Ajouter un document{% endblock %}
+{% block contenu %}
+{{ ariane([("Catalogue", url_for("web.accueil"))], "Ajouter") }}
+<h1 class="fw-bold mb-5">Que voulez-vous ajouter ?</h1>
+<div class="row row-cols-2 row-cols-md-3 row-cols-lg-6 gx-0 gy-5">
+  {% for sorte in sortes %}
+  <div class="col">
+    <a href="{{ url_for('web.ajouter_document', cle_sorte=sorte.cle) }}" class="d-block text-center text-body text-decoration-none">
+      <span class="d-block border-bottom border-5 border-primary-subtle">{{ dessin(sorte, 148, 144, "d-block mx-auto mw-100") }}</span>
+      <span class="d-inline-block mt-3 btn btn-outline-primary">{{ sorte.article[0] | upper }}{{ sorte.article[1:] }}</span>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

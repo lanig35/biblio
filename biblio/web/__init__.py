@@ -2,7 +2,6 @@
 
 from flask import (
     Blueprint,
-    current_app,
     flash,
     g,
     redirect,
@@ -12,8 +11,8 @@ from flask import (
 )
 from flask.typing import ResponseReturnValue
 
-from .. import acces, schema
-from ..couchdb import Injoignable, client
+from .. import acces
+from ..couchdb import Injoignable
 from ..erreurs import signaler_couchdb
 
 bp = Blueprint("web", __name__)
@@ -35,13 +34,6 @@ def navigation() -> dict[str, list[dict[str, str]]]:
             for cle, libelle, route in LIENS
         ]
     }
-
-
-@bp.get("/")
-def accueil() -> str:
-    """Page d'accueil provisoire, remplacée par le catalogue."""
-    schema.verifier(client(), current_app.config["COUCHDB_DB"])
-    return render_template("web/accueil.html", page_active="catalogue")
 
 
 @bp.route("/connexion", methods=["GET", "POST"])
@@ -81,5 +73,5 @@ def deconnexion() -> ResponseReturnValue:
     return redirect(url_for("web.connexion"), 303)
 
 
-# Importé à la fin : ce module ajoute ses routes à `bp`.
-from . import profil  # noqa: E402, F401
+# Importés à la fin : ces modules ajoutent leurs routes à `bp`.
+from . import documents, profil  # noqa: E402, F401

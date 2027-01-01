@@ -9,6 +9,7 @@ from werkzeug.exceptions import HTTPException
 
 from .acces import ErreurAcces, est_api
 from .couchdb import ErreurCouchDB
+from .documents import DocumentIntrouvable
 from .journal import evenement
 from .saisie import SaisieInvalide
 
@@ -24,11 +25,14 @@ MESSAGES = {
 
 
 def repondre(
-    code: int, message: str, erreurs: dict | None = None
+    code: int,
+    message: str,
+    erreurs: dict | None = None,
+    gabarit: str = "erreur.html",
 ) -> ResponseReturnValue:
     """Réponse d'erreur au format attendu par l'appelant."""
     if not est_api():
-        return render_template("erreur.html", code=code, message=message), code
+        return render_template(gabarit, code=code, message=message), code
     corps = {"code": code, "status": HTTPStatus(code).phrase, "message": message}
     if erreurs:
         corps["errors"] = erreurs
@@ -66,6 +70,11 @@ def erreur_couchdb(erreur: ErreurCouchDB) -> ResponseReturnValue:
     return repondre(erreur.code, erreur.message)
 
 
+def erreur_introuvable(erreur: DocumentIntrouvable) -> ResponseReturnValue:
+    """Document absent, ou privé et à quelqu'un d'autre."""
+    return repondre(erreur.code, erreur.message, gabarit="web/introuvable.html")
+
+
 def erreur_acces(erreur: ErreurAcces) -> ResponseReturnValue:
     """Connexion absente, refusée ou sans droit."""
     return repondre(erreur.code, erreur.message)
@@ -76,4 +85,5 @@ def init_app(app: Flask) -> None:
     app.register_error_handler(HTTPException, erreur_http)
     app.register_error_handler(ErreurAcces, erreur_acces)
     app.register_error_handler(SaisieInvalide, erreur_saisie)
+    app.register_error_handler(DocumentIntrouvable, erreur_introuvable)
     app.register_error_handler(ErreurCouchDB, erreur_couchdb)

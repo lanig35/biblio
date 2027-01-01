@@ -1,0 +1,129 @@
+{% extends "web/page.html" %}
+{% from "web/champs.html" import champ, choix, messages, zone %}
+{% from "web/elements.html" import ariane, dessin %}
+{% set details = saisie.details %}
+{% set catalogue = url_for("web.accueil") %}
+{% set retour = url_for("web.fiche", cle=cle_de(document)) if document else catalogue %}
+{% set intitule = ("Modifier « " ~ document.titre ~ " »") if document else ("Ajouter " ~ sorte.article) %}
+{% block titre %}{{ intitule }}{% endblock %}
+{% block contenu %}
+{% if document %}
+{{ ariane([("Catalogue", catalogue), (document.titre, retour)], "Modifier") }}
+{% else %}
+{{ ariane([("Catalogue", catalogue), ("Ajouter", url_for("web.choisir_support"))], sorte.nom) }}
+{% endif %}
+<div class="d-flex align-items-end gap-3 mb-4">
+  {{ dessin(sorte, 72, 70) }}
+  <div class="text-break"><h1 class="fw-bold mb-1">{{ intitule }}</h1><p class="text-body-secondary mb-0">Seul le titre est obligatoire.</p></div>
+</div>
+
+{% if erreurs %}
+<div class="alert alert-danger mb-4" role="alert">
+  <strong class="d-block">{{ "Les modifications ne sont pas encore enregistrées" if document else sorte.defini[0] | upper ~ sorte.defini[1:] ~ " n'est pas encore ajouté" ~ sorte.accord }}</strong>
+  {{ "Un champ est à corriger" if erreurs | length == 1 else erreurs | length ~ " champs sont à corriger" }} :
+  {% for nom in erreurs %}<a href="#{{ nom }}" class="alert-link">{{ libelles[nom] | default(nom) }}</a>{{ "." if loop.last else " et " if loop.revindex == 2 else ", " }}{% endfor %}
+</div>
+{% endif %}
+{% if ecarts is not none and document and ecarts %}
+<div class="alert alert-warning mb-4" role="alert"><strong class="d-block">{{ sorte.demonstratif[0] | upper }}{{ sorte.demonstratif[1:] }} a été modifié{{ sorte.accord }} pendant votre saisie</strong>Votre saisie est conservée. La valeur enregistrée est rappelée sous chaque champ différent. Si vous enregistrez, votre version la remplacera.</div>
+{% endif %}
+
+<form method="post" aria-label="{{ intitule }}">
+  {# La touche Entrée utilise le premier bouton du formulaire : il doit enregistrer. #}
+  <button type="submit" name="action" value="enregistrer" class="visually-hidden" tabindex="-1" aria-hidden="true">Enregistrer</button>
+  <input type="hidden" name="jeton" value="{{ jeton_csrf() }}">
+  {% if document %}<input type="hidden" name="_rev" value="{{ document._rev }}">{% endif %}
+
+  <section class="row gx-4 gy-0 py-4 py-md-5 border-top" aria-labelledby="t-oeuvre">
+    <div class="col-md-4 mb-3 mb-md-0"><h2 id="t-oeuvre" class="h5 fw-semibold">Œuvre</h2><p class="text-body-secondary mb-0">Ce qui permet de la reconnaître dans le catalogue.</p></div>
+    <div class="col-md-8 d-flex flex-column gap-3">
+      {{ champ("titre", "Titre", saisie.titre, erreurs=erreurs.titre, maxlength=300, enregistre=ecarts.titre) }}
+      <fieldset id="createurs" class="d-flex flex-column gap-3">
+        <legend class="fs-6 mb-0">Créateurs</legend>
+        {% for createur in saisie.createurs + ([{}] if ligne_createur else []) %}
+        <div class="row g-2">
+          <div class="col-sm-7"><div class="form-floating"><input type="text" id="createur-nom-{{ loop.index }}" name="createur-nom" class="form-control" placeholder="Nom" maxlength="200" value="{{ createur.nom or '' }}"><label for="createur-nom-{{ loop.index }}">Nom</label></div></div>
+          <div class="col-sm-5"><div class="form-floating"><select id="createur-role-{{ loop.index }}" name="createur-role" class="form-select">{% for role in sorte.roles %}<option{% if role == createur.role %} selected{% endif %}>{{ role }}</option>{% endfor %}</select><label for="createur-role-{{ loop.index }}">Rôle</label></div></div>
+        </div>
+        {% endfor %}
+        {{ messages("createurs", erreurs.createurs, none, ecarts.createurs) }}
+        <div class="d-flex flex-wrap align-items-center gap-3"><button type="submit" name="action" value="createur" formaction="#createurs" class="btn btn-outline-primary">Ajouter un créateur</button><span class="form-text mt-0">Une ligne sans nom est ignorée.</span></div>
+      </fieldset>
+      {% if sorte.cle == "livre" %}
+      {{ champ("details-langue_origine", "Langue d'origine", details.langue_origine, erreurs=erreurs["details-langue_origine"], maxlength=50, enregistre=ecarts["details-langue_origine"]) }}
+      {{ zone("details-resume", "Résumé", details.resume, erreurs=erreurs["details-resume"], enregistre=ecarts["details-resume"]) }}
+      {% elif sorte.contenu %}
+      {{ zone("details-synopsis", "Synopsis", details.synopsis, erreurs=erreurs["details-synopsis"], enregistre=ecarts["details-synopsis"]) }}
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="row gx-4 gy-0 py-4 py-md-5 border-top" aria-labelledby="t-edition">
+    <div class="col-md-4 mb-3 mb-md-0"><h2 id="t-edition" class="h5 fw-semibold">Édition</h2><p class="text-body-secondary mb-0">L'exemplaire que vous possédez.</p></div>
+    <div class="col-md-8 d-flex flex-column gap-3">
+      <div class="row g-3">
+        <div class="col-sm-8">{{ champ("editeur", sorte.editeur, saisie.editeur, erreurs=erreurs.editeur, maxlength=200, enregistre=ecarts.editeur) }}</div>
+        <div class="col-sm-4">{{ champ("annee", "Année", saisie.annee, erreurs=erreurs.annee, enregistre=ecarts.annee, nombre=true) }}</div>
+      </div>
+      {% if sorte.cle == "bd" %}
+      <div class="row g-3">
+        <div class="col-sm-8">{{ champ("details-serie", "Série", details.serie, erreurs=erreurs["details-serie"], maxlength=200, enregistre=ecarts["details-serie"]) }}</div>
+        <div class="col-sm-4">{{ champ("details-tome", "Tome", details.tome, erreurs=erreurs["details-tome"], enregistre=ecarts["details-tome"], nombre=true) }}</div>
+      </div>
+      {% endif %}
+      <div class="row g-3">
+        <div class="col-sm-8">{{ champ("code", sorte.code, saisie.code, erreurs=erreurs.code, maxlength=40, enregistre=ecarts.code, nombre=sorte.code != "ISBN") }}</div>
+        {% if sorte.cle == "livre" %}
+        <div class="col-sm-4">{{ champ("details-pages", "Pages", details.pages, erreurs=erreurs["details-pages"], enregistre=ecarts["details-pages"], nombre=true) }}</div>
+        {% elif sorte.cle == "disque" %}
+        <div class="col-sm-4">{{ choix("details-format", "Format", [("", "Non précisé"), (33, "33 tours"), (45, "45 tours"), (78, "78 tours")], details.format, erreurs["details-format"], ecarts["details-format"]) }}</div>
+        {% elif sorte.cle == "film" %}
+        <div class="col-sm-4">{{ champ("details-duree", "Durée en minutes", details.duree, erreurs=erreurs["details-duree"], enregistre=ecarts["details-duree"], nombre=true) }}</div>
+        {% endif %}
+      </div>
+      {% if sorte.contenu %}
+      {{ choix("details-zone", "Zone", [("", "Non précisée"), ("toutes", "Toutes zones"), ("1", "Zone 1"), ("2", "Zone 2"), ("3", "Zone 3"), ("4", "Zone 4"), ("5", "Zone 5"), ("6", "Zone 6")], details.zone, erreurs["details-zone"], ecarts["details-zone"]) }}
+      {% endif %}
+      {% if sorte.cle in ("cd", "disque") %}
+      {{ zone("details-pistes", "Pistes", (details.pistes or []) | join("\n"), 150, erreurs["details-pistes"], "Un titre par ligne, dans l'ordre du disque.", ecarts["details-pistes"]) }}
+      {% endif %}
+      {% if sorte.cle == "serie" %}
+      <fieldset id="details-saisons" class="d-flex flex-column gap-3">
+        <legend class="fs-6 mb-0">Saisons que vous possédez</legend>
+        {% for saison in (details.saisons or []) + ([{}] if ligne_saison else []) %}
+        {% set rang = loop.index %}
+        <div class="row g-2">
+          {% for nom, libelle in [("numero", "Saison"), ("annee", "Année"), ("episodes", "Épisodes")] %}
+          <div class="col-4"><div class="form-floating"><input type="text" inputmode="numeric" id="saison-{{ nom }}-{{ rang }}" name="saison-{{ nom }}" class="form-control" placeholder="{{ libelle }}" value="{{ '' if saison[nom] is none else saison[nom] }}"><label for="saison-{{ nom }}-{{ rang }}">{{ libelle }}</label></div></div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+        {{ messages("details-saisons", erreurs["details-saisons"], none, ecarts["details-saisons"]) }}
+        <div><button type="submit" name="action" value="saison" formaction="#details-saisons" class="btn btn-outline-primary">Ajouter une saison</button></div>
+      </fieldset>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="row gx-4 gy-0 py-4 py-md-5 border-top" aria-labelledby="t-classement">
+    <div class="col-md-4 mb-3 mb-md-0"><h2 id="t-classement" class="h5 fw-semibold">Classement</h2><p class="text-body-secondary mb-0">Pour la retrouver, et choisir qui la voit.</p></div>
+    <div class="col-md-8 d-flex flex-column gap-3">
+      {{ champ("genres", "Genres", saisie.genres | join(", "), erreurs=erreurs.genres, enregistre=ecarts.genres, aide="Séparez-les par des virgules. " ~ ("Déjà utilisés : " ~ genres | join(", ") if genres else "Par exemple : " ~ sorte.exemple_genres) ~ ".") }}
+      {% if visibilite %}
+      <div class="form-check form-switch fs-6">
+        <input type="checkbox" role="switch" id="prive" name="prive" class="form-check-input" aria-describedby="aide-prive"{% if saisie.prive %} checked{% endif %}>
+        <label for="prive" class="form-check-label fw-semibold">Document privé</label>
+        {{ messages("prive", erreurs.prive, "Vous serez la seule personne à le voir.", ecarts.prive) }}
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <div class="row gx-4 border-top pt-4">
+    <div class="col-md-8 offset-md-4 d-flex flex-wrap gap-2">
+      <button type="submit" name="action" value="enregistrer" class="btn btn-primary px-4">{{ "Enregistrer ma version" if ecarts else "Enregistrer les modifications" if document else "Ajouter au catalogue" }}</button>
+      <a href="{{ retour }}" class="btn btn-outline-secondary">{{ "Abandonner ma saisie" if ecarts else "Annuler" }}</a>
+    </div>
+  </div>
+</form>
+{% endblock %}

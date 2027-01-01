@@ -91,10 +91,13 @@ def controler(
         return True, f"La base {base} est présente"
 
     def index() -> tuple[bool, str]:
-        manquants = sorted(set(schema.INDEX) - client.noms_index(base))
+        manquants = schema.manquants(client, base)
         if manquants:
-            return False, f"Index absents : {', '.join(manquants)}. {conseil}"
-        return True, f"{len(schema.INDEX)} index présents"
+            return (
+                False,
+                f"À créer ou à mettre à jour : {', '.join(manquants)}. {conseil}",
+            )
+        return True, f"{len(schema.INDEX)} index et les vues"
 
     lignes: list[Ligne] = []
     correct = True

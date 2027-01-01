@@ -1,21 +1,59 @@
 {#
-  Champ de formulaire avec son étiquette flottante et ses erreurs.
-  {% from "web/champs.html" import champ %}
+  Champs de formulaire, avec leur étiquette flottante, leurs erreurs et, lors d'un
+  conflit, la valeur enregistrée.
+  {% from "web/champs.html" import champ, zone, choix %}
 #}
-{% macro champ(nom, libelle, valeur="", type="text", erreurs=none, aide=none, autocomplete=none, requis=false, lecture=false, maxlength=none) %}
-{% set decrit = (["erreur-" ~ nom] if erreurs else []) + (["aide-" ~ nom] if aide else []) %}
+
+{# Messages placés sous un champ. #}
+{% macro messages(nom, erreurs=none, aide=none, enregistre=none) %}
+{% if erreurs %}<div id="erreur-{{ nom }}" class="small text-danger-emphasis mt-1">{{ erreurs | join(" ") }}</div>{% endif %}
+{% if enregistre %}<div id="enregistre-{{ nom }}" class="small text-warning-emphasis bg-warning-subtle rounded px-2 py-1 mt-1">Valeur enregistrée : {{ enregistre }}</div>{% endif %}
+{% if aide %}<div id="aide-{{ nom }}" class="form-text">{{ aide }}</div>{% endif %}
+{% endmacro %}
+
+{# Attributs qui relient un champ à ses messages. #}
+{% macro liens(nom, erreurs=none, aide=none, enregistre=none) %}
+{%- set decrit = (["erreur-" ~ nom] if erreurs else []) + (["enregistre-" ~ nom] if enregistre else []) + (["aide-" ~ nom] if aide else []) -%}
+{%- if erreurs %} aria-invalid="true"{% endif %}
+{%- if decrit %} aria-describedby="{{ decrit | join(' ') }}"{% endif -%}
+{% endmacro %}
+
+{% macro champ(nom, libelle, valeur="", type="text", erreurs=none, aide=none, autocomplete=none, requis=false, lecture=false, maxlength=none, enregistre=none, nombre=false) %}
 <div>
   <div class="form-floating">
-    <input type="{{ type }}" id="{{ nom }}"{% if not lecture %} name="{{ nom }}"{% endif %} class="form-control{{ ' is-invalid' if erreurs }}{{ ' bg-body-tertiary' if lecture }}" placeholder="{{ libelle }}" value="{{ valeur }}"
+    <input type="{{ type }}" id="{{ nom }}"{% if not lecture %} name="{{ nom }}"{% endif %} class="form-control{{ ' is-invalid' if erreurs }}{{ ' bg-body-tertiary' if lecture }}" placeholder="{{ libelle }}" value="{{ '' if valeur is none else valeur }}"
       {%- if autocomplete %} autocomplete="{{ autocomplete }}"{% endif %}
       {%- if maxlength %} maxlength="{{ maxlength }}"{% endif %}
+      {%- if nombre %} inputmode="numeric"{% endif %}
       {%- if requis %} required{% endif %}
       {%- if lecture %} readonly{% endif %}
-      {%- if erreurs %} aria-invalid="true"{% endif %}
-      {%- if decrit %} aria-describedby="{{ decrit | join(' ') }}"{% endif %}>
+      {{- liens(nom, erreurs, aide, enregistre) }}>
     <label for="{{ nom }}">{{ libelle }}</label>
   </div>
-  {% if erreurs %}<div id="erreur-{{ nom }}" class="invalid-feedback d-block">{{ erreurs | join(" ") }}</div>{% endif %}
-  {% if aide %}<div id="aide-{{ nom }}" class="form-text">{{ aide }}</div>{% endif %}
+  {{ messages(nom, erreurs, aide, enregistre) }}
+</div>
+{% endmacro %}
+
+{% macro zone(nom, libelle, valeur="", hauteur=130, erreurs=none, aide=none, enregistre=none) %}
+<div>
+  <div class="form-floating">
+    <textarea id="{{ nom }}" name="{{ nom }}" class="form-control{{ ' is-invalid' if erreurs }}" placeholder="{{ libelle }}" style="height: {{ hauteur }}px"{{ liens(nom, erreurs, aide, enregistre) }}>
+{{ valeur or "" }}</textarea>
+    <label for="{{ nom }}">{{ libelle }}</label>
+  </div>
+  {{ messages(nom, erreurs, aide, enregistre) }}
+</div>
+{% endmacro %}
+
+{# options : liste de (valeur, libellé). #}
+{% macro choix(nom, libelle, options, valeur="", erreurs=none, enregistre=none) %}
+<div>
+  <div class="form-floating">
+    <select id="{{ nom }}" name="{{ nom }}" class="form-select{{ ' is-invalid' if erreurs }}"{{ liens(nom, erreurs, none, enregistre) }}>
+      {% for cle, texte in options %}<option value="{{ cle }}"{% if cle | string == (valeur or "") | string %} selected{% endif %}>{{ texte }}</option>{% endfor %}
+    </select>
+    <label for="{{ nom }}">{{ libelle }}</label>
+  </div>
+  {{ messages(nom, erreurs, none, enregistre) }}
 </div>
 {% endmacro %}

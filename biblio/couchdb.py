@@ -203,6 +203,7 @@ class ClientCouchDB:
         tri: list[dict[str, str]] | None = None,
         limite: int = 25,
         signet: str | None = None,
+        saut: int = 0,
         sans_index: bool = False,
     ) -> tuple[list[Document], str | None]:
         """Requête Mango. Renvoie une page de documents et le signet de la suivante.
@@ -217,6 +218,8 @@ class ClientCouchDB:
             corps["sort"] = tri
         if signet:
             corps["bookmark"] = signet
+        if saut:
+            corps["skip"] = saut
         reponse = self._requete("POST", base, "_find", json=corps)
         avertissement = reponse.get("warning")
         if avertissement and not sans_index:
@@ -228,6 +231,15 @@ class ClientCouchDB:
                 detail=avertissement,
             )
         return reponse["docs"], reponse.get("bookmark")
+
+    def vue(
+        self, base: str, dessin: str, nom: str, **parametres: Any
+    ) -> list[dict[str, Any]]:
+        """Lignes d'une vue MapReduce. Les paramètres passent dans le corps."""
+        reponse = self._requete(
+            "POST", base, "_design", dessin, "_view", nom, json=parametres
+        )
+        return reponse["rows"]
 
     def version(self) -> str:
         """Version du serveur."""
