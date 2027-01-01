@@ -58,7 +58,7 @@ def test_check_tout_va_bien(lancer, serveur):
     resultat = controles(sortie)
     assert [etat for etat, _ in resultat.values()] == ["ok"] * 4
     assert "3.2.2" in resultat["serveur"][1]
-    assert "7 document(s)" in resultat["base"][1]
+    assert "est présente" in resultat["base"][1]
 
 
 def test_check_serveur_eteint(lancer, serveur):

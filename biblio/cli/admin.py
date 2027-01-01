@@ -85,10 +85,10 @@ def controler(
 
     def presence() -> tuple[bool, str]:
         try:
-            nombre = client.infos_base(base)["doc_count"]
+            client.infos_base(base)
         except Introuvable:
             return False, f"La base {base} n'existe pas. {conseil}"
-        return True, f"{base}, {nombre} document(s)"
+        return True, f"La base {base} est présente"
 
     def index() -> tuple[bool, str]:
         manquants = sorted(set(schema.INDEX) - client.noms_index(base))
