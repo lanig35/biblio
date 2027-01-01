@@ -7,34 +7,10 @@ import pytest
 from biblio.documents import PREFIXE
 
 from .conftest import URL
-from .faux_couchdb import FauxCouchDB
 
 API = "/api/v1/documents"
 JETON = {"jeton": "jeton"}
 ENREGISTRER = {**JETON, "action": "enregistrer"}
-
-
-@pytest.fixture
-def base(serveur):
-    return FauxCouchDB(serveur, URL)
-
-
-@pytest.fixture
-def en_tant_que(base, navigateur):
-    """Change la personne connectée."""
-
-    def changer(nom, *roles):
-        base.personne = (nom, ["biblio", *roles])
-        with navigateur.session_transaction() as session:
-            session.update(couchdb="cookie", jeton="jeton", nom=nom)
-        return navigateur
-
-    return changer
-
-
-@pytest.fixture
-def alice(en_tant_que):
-    return en_tant_que("alice")
 
 
 def ajouter(client, **champs):
@@ -160,7 +136,7 @@ def test_ajouter_par_l_api(alice, base):
     assert reponse.headers["Location"] == f"{API}/{document['id']}"
     enregistre = base.documents[PREFIXE + document["id"]]
     assert enregistre["proprietaire"] == "alice"
-    assert enregistre["recherche"] == "kind of blue"
+    assert enregistre["recherche"]["titre"] == "kind of blue"
     assert re.fullmatch(r"\d{4}-\d\d-\d\dT[\d:]{8}Z", enregistre["cree_le"])
     assert "recherche" not in document
 
@@ -173,7 +149,7 @@ def test_modifier_conserve_le_reste(alice, commun, base):
     apres = base.documents[PREFIXE + commun["id"]]
     assert apres["_attachments"] == {"image": {"stub": True}}
     assert apres["cree_le"] == commun["cree_le"]
-    assert (apres["genres"], apres["recherche"]) == ([], "ete 9782070360420")
+    assert (apres["genres"], apres["recherche"]["titre"]) == ([], "ete")
 
 
 def test_support_fige(alice, commun):

@@ -154,6 +154,17 @@ class ClientCouchDB:
         """Lit un document, `_id` et `_rev` compris."""
         return self._requete("GET", base, identifiant)
 
+    def lire_plusieurs(self, base: str, identifiants: list[str]) -> list[Document]:
+        """Lit des documents dans l'ordre demandé. Ignore ceux qui n'existent plus."""
+        reponse = self._requete(
+            "POST",
+            base,
+            "_all_docs",
+            params={"include_docs": "true"},
+            json={"keys": identifiants},
+        )
+        return [ligne["doc"] for ligne in reponse["rows"] if ligne.get("doc")]
+
     def ecrire(self, base: str, document: Document) -> Document:
         """Crée le document, ou le met à jour s'il porte un `_rev`.
 
@@ -212,11 +223,13 @@ class ClientCouchDB:
         limite: int = 25,
         signet: str | None = None,
         saut: int = 0,
+        index: str | None = None,
         sans_index: bool = False,
     ) -> tuple[list[Document], str | None]:
         """Requête Mango. Renvoie une page de documents et le signet de la suivante.
 
         CouchDB signale les requêtes sans index, et l'avertissement est journalisé.
+        `index` impose un index, sinon CouchDB le choisit.
         `sans_index` indique que le parcours de la base est voulu.
         """
         corps: dict[str, Any] = {"selector": selecteur, "limit": limite}
@@ -228,6 +241,8 @@ class ClientCouchDB:
             corps["bookmark"] = signet
         if saut:
             corps["skip"] = saut
+        if index:
+            corps["use_index"] = [index, index]
         reponse = self._requete("POST", base, "_find", json=corps)
         avertissement = reponse.get("warning")
         if avertissement and not sans_index:

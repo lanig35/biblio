@@ -5,10 +5,30 @@
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
   <div>
     <h1 class="fw-bold mb-1">Catalogue</h1>
-    {% if page.total %}<p class="text-body-secondary mb-0">{{ page.total }} document{{ "s" if page.total > 1 }}, classé{{ "s" if page.total > 1 }} par titre</p>{% endif %}
+    {% if page.total and not cherche %}<p class="text-body-secondary mb-0">{{ page.total }} document{{ "s" if page.total > 1 }}, classé{{ "s" if page.total > 1 }} {{ classement }}</p>{% endif %}
   </div>
-  {% if page.total %}<a href="{{ url_for('web.choisir_support') }}" class="btn btn-primary px-4">Ajouter un document</a>{% endif %}
+  {% if page.total or cherche %}<a href="{{ url_for('web.choisir_support') }}" class="btn btn-primary px-4">Ajouter un document</a>{% endif %}
 </div>
+
+{% if page.total or cherche %}
+<form action="{{ url_for('web.accueil') }}" role="search" aria-label="Rechercher dans le catalogue" class="mt-4">
+  <div class="input-group">
+    <div class="form-floating"><input type="search" id="q" name="q" class="form-control" placeholder="Titre ou personne" maxlength="200" value="{{ criteres.q }}"><label for="q">Titre ou personne</label></div>
+    <button type="submit" class="btn btn-outline-primary px-4">Rechercher</button>
+  </div>
+  <div class="mt-2"><a href="{{ adresse('web.recherche_avancee') }}">{{ "Modifier la recherche avancée" if cherche and not simple else "Recherche avancée" }}</a></div>
+</form>
+{% endif %}
+
+{% if cherche %}
+{% if not simple and filtres %}
+<div class="d-flex flex-wrap align-items-center gap-2 mt-4" role="group" aria-label="Filtres actifs">
+  {% for libelle, sans in filtres %}<a href="{{ sans }}" class="btn btn-sm btn-outline-secondary text-break" aria-label="Retirer le filtre {{ libelle }}">{{ libelle }}<svg width="9" height="9" viewBox="0 0 10 10" class="ms-2" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="2"/></svg></a>{% endfor %}
+  <a href="{{ url_for('web.accueil') }}" class="btn btn-sm btn-link">Tout effacer</a>
+</div>
+{% endif %}
+{% if page.total %}<p class="mt-4 mb-0" role="status">{{ page.total }} document{{ "s" if page.total > 1 }}{% if simple %} pour « {{ criteres.q }} »{% elif criteres.accord == "un" %} avec au moins un de ces critères{% endif %}, classé{{ "s" if page.total > 1 }} {{ classement }}</p>{% endif %}
+{% endif %}
 
 {% if page.total %}
 <ul class="list-unstyled row row-cols-1 row-cols-lg-2 gx-5 gy-0 mb-5">
@@ -25,6 +45,8 @@
           {{- noms[:3] | join(", ") }}{% if noms | length > 3 %} et {{ noms | length - 3 }} autre{{ "s" if noms | length > 4 }}{% endif %}
           {%- if saisons %}{{ ", " if noms }}{{ saisons }} saison{{ "s" if saisons > 1 }}{% endif -%}
         </div>
+        {% set trouvees = pistes(document) %}
+        {% if trouvees %}<div class="small text-body-secondary">Piste{{ "s" if trouvees | length > 1 }} : {{ trouvees[:3] | join(", ") }}{% if trouvees | length > 3 %} et {{ trouvees | length - 3 }} autre{{ "s" if trouvees | length > 4 }}{% endif %}</div>{% endif %}
       </div>
       <div class="d-flex flex-column align-items-end gap-1 flex-shrink-0 pb-2">
         <div class="d-flex gap-1">{{ badges(sorte, document.prive) }}</div>
@@ -39,18 +61,26 @@
   {% set debut = (page.page - 1) * page.taille %}
   <span class="text-body-secondary">Documents {{ debut + 1 }} à {{ debut + page.documents | length }} sur {{ page.total }}</span>
   <ul class="pagination flex-wrap mb-0">
-    {% if page.page > 1 %}<li class="page-item"><a class="page-link" href="{{ url_for('web.accueil', page=page.page - 1) }}" rel="prev">Précédente</a></li>{% endif %}
+    {% if page.page > 1 %}<li class="page-item"><a class="page-link" href="{{ adresse(page=page.page - 1) }}" rel="prev">Précédente</a></li>{% endif %}
     {% for numero in numeros %}
     {% if numero %}
-    <li class="page-item{{ ' active' if numero == page.page }}"><a class="page-link" href="{{ url_for('web.accueil', page=numero) }}" aria-label="Page {{ numero }}"{% if numero == page.page %} aria-current="page"{% endif %}>{{ numero }}</a></li>
+    <li class="page-item{{ ' active' if numero == page.page }}"><a class="page-link" href="{{ adresse(page=numero) }}" aria-label="Page {{ numero }}"{% if numero == page.page %} aria-current="page"{% endif %}>{{ numero }}</a></li>
     {% else %}
     <li class="page-item disabled" aria-hidden="true"><span class="page-link">…</span></li>
     {% endif %}
     {% endfor %}
-    {% if page.page < page.pages %}<li class="page-item"><a class="page-link" href="{{ url_for('web.accueil', page=page.page + 1) }}" rel="next">Suivante</a></li>{% endif %}
+    {% if page.page < page.pages %}<li class="page-item"><a class="page-link" href="{{ adresse(page=page.page + 1) }}" rel="next">Suivante</a></li>{% endif %}
   </ul>
 </nav>
 {% endif %}
+
+{% elif cherche %}
+<section class="text-center py-5">
+  <div class="d-inline-block px-5 mb-4 border-bottom border-5 border-primary-subtle"><svg width="84" height="82" viewBox="6 10 84 82" class="d-block" aria-hidden="true"><rect x="23" y="17" width="50" height="74" fill="none" stroke="#8C95C9" stroke-width="2" stroke-dasharray="6 5"/></svg></div>
+  <h2 class="h4 fw-semibold text-break" role="status">{% if simple %}Aucun document pour « {{ criteres.q }} »{% else %}Aucun document avec ces critères{% endif %}</h2>
+  <p class="text-body-secondary">{% if simple %}Essayez un seul mot, ou vérifiez l'orthographe. Les accents et les majuscules ne comptent pas.{% else %}Retirez un filtre, ou acceptez les documents qui répondent à au moins un critère.{% endif %}</p>
+  <a href="{{ url_for('web.accueil') }}" class="btn btn-outline-primary">Revoir tout le catalogue</a>
+</section>
 
 {% else %}
 <section class="text-center py-5">
@@ -61,5 +91,13 @@
   <p class="text-body-secondary">Ajoutez un premier livre, BD, CD, disque ou DVD pour commencer le catalogue.</p>
   <a href="{{ url_for('web.choisir_support') }}" class="btn btn-primary px-4">Ajouter un document</a>
 </section>
+{% endif %}
+
+{% if requete and g.utilisateur.administrateur %}
+<details class="mt-5">
+  <summary class="btn btn-outline-secondary">Voir la requête Mango</summary>
+  <p class="mt-3 mb-2">À copier dans Fauxton, sur la page « Run A Query with Mango » de la base. Ce bloc est réservé à l'administrateur.</p>
+  <pre class="bg-body-tertiary rounded p-3 mb-0" tabindex="0"><code>{{ requete }}</code></pre>
+</details>
 {% endif %}
 {% endblock %}

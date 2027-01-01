@@ -1,6 +1,7 @@
 """Pages du catalogue et des documents."""
 
 from datetime import datetime
+from functools import partial
 from typing import Any
 
 from flask import abort, flash, redirect, render_template, request, url_for
@@ -9,10 +10,11 @@ from flask.typing import ResponseReturnValue
 from .. import documents, profils
 from ..couchdb import Conflit
 from ..fiches import DocumentSchema
+from ..recherche import actifs, est_simple, pistes_trouvees
 from ..reglages import reglage
 from ..saisie import SaisieInvalide, controler
 from ..supports import SORTES, Sorte, sorte_de
-from . import bp, formulaire
+from . import bp, formulaire, recherche
 
 MOIS = (
     "janvier",
@@ -57,16 +59,34 @@ def _numeros(page: int, pages: int) -> list[int | None]:
 @bp.get("/")
 def accueil() -> ResponseReturnValue:
     """Catalogue."""
+    parametres = recherche.parametres_utiles()
     numero = max(1, min(request.args.get("page", 1, type=int), 100_000))
-    page = documents.lister(numero, reglage("catalogue.documents_par_page"))
+    recus = [(n, v) for n, v in request.args.items(multi=True) if n != "page"]
+    if recus != parametres:
+        # Un formulaire envoie aussi ses champs vides : garder une adresse courte.
+        return redirect(recherche.adresse(parametres))
+    try:
+        criteres = recherche.lire(parametres)
+    except SaisieInvalide as erreur:
+        return recherche.page_de_recherche(parametres, erreur.erreurs)
+    taille = reglage("catalogue.documents_par_page")
+    page = documents.rechercher(criteres, numero, taille)
     if numero > page.pages:
-        return redirect(url_for("web.accueil", page=page.pages))
+        return redirect(recherche.adresse(parametres, page=page.pages))
     return render_template(
         "web/catalogue.html",
         page_active="catalogue",
         page=page,
         numeros=_numeros(numero, page.pages),
         sortes=SORTES.values(),
+        criteres=criteres,
+        cherche=bool(actifs(criteres)),
+        simple=est_simple(criteres),
+        filtres=recherche.filtres(criteres, parametres),
+        classement=recherche.CLASSEMENTS[criteres["tri"]],
+        adresse=partial(recherche.adresse, parametres),
+        pistes=partial(pistes_trouvees, texte=criteres["piste"]),
+        requete=recherche.requete_lisible(page.requete),
     )
 
 
@@ -98,7 +118,7 @@ def _formulaire(
         erreurs=formulaire.aplatir(erreurs or {}),
         ecarts=ecarts or {},
         libelles=formulaire.libelles(sorte),
-        genres=documents.genres()[:GENRES_SUGGERES],
+        genres=[nom for nom, _ in documents.genres()[:GENRES_SUGGERES]],
         ligne_createur=action == "createur" or not saisie["createurs"],
         ligne_saison=action == "saison" or not saisie["details"].get("saisons"),
         visibilite=document is None or documents.est_proprietaire(document),

@@ -6,6 +6,7 @@ document : c'est ici, et seulement ici, qu'un document privé est protégé.
 
 import logging
 import math
+import time
 import uuid
 from collections import Counter
 from dataclasses import dataclass
@@ -14,15 +15,18 @@ from typing import Any
 
 from flask import current_app, g
 
+from . import recherche
 from .acces import ErreurAcces
 from .couchdb import BaseAbsente, Conflit, Document, Introuvable, client
-from .fiches import texte_de_recherche
+from .fiches import mots, texte_de_recherche
 from .journal import evenement
 from .saisie import SaisieInvalide
 from .schema import VUES
 
 PREFIXE = "document:"
 TRI = [{"type": "asc"}, {"titre": "asc"}]
+RESULTATS_MAXIMUM = 50_000
+POUR_TRIER = ["_id", "annee", "cree_le", "recherche.titre"]
 
 
 class DocumentIntrouvable(Introuvable):
@@ -43,12 +47,13 @@ class DroitInsuffisant(ErreurAcces):
 
 @dataclass(frozen=True)
 class Page:
-    """Partie du catalogue."""
+    """Partie du catalogue, et requête Mango qui l'a trouvée."""
 
     documents: list[Document]
     total: int
     page: int
     taille: int
+    requete: dict[str, Any] | None = None
 
     @property
     def pages(self) -> int:
@@ -101,8 +106,11 @@ def compter() -> int:
     return sum(ligne["value"] for ligne in lignes)
 
 
-def genres() -> list[str]:
-    """Genres des documents visibles, du plus utilisé au moins utilisé."""
+def genres() -> list[tuple[str, int]]:
+    """Genres des documents visibles et leur nombre, du plus utilisé au moins utilisé.
+
+    Un genre qui ne sert que dans les documents privés d'autrui n'y est pas.
+    """
     nombres: Counter[str] = Counter()
     for proprietaire in (None, g.utilisateur.nom):
         lignes = _vue(
@@ -110,7 +118,7 @@ def genres() -> list[str]:
         )
         for ligne in lignes:
             nombres[ligne["key"][1]] += ligne["value"]
-    return [genre for genre, _ in nombres.most_common()]
+    return nombres.most_common()
 
 
 def lister(page: int, taille: int) -> Page:
@@ -123,6 +131,82 @@ def lister(page: int, taille: int) -> Page:
         saut=(page - 1) * taille,
     )
     return Page(documents, compter(), page, taille)
+
+
+def _par_mots(texte: str) -> list[str]:
+    """`_id` des documents dont le titre ou les personnes ont tous ces mots."""
+    trouves: dict[str, str] | None = None
+    # Les mots longs d'abord : ils laissent moins de documents à comparer.
+    for mot in sorted(set(mots(texte).split()), key=len, reverse=True):
+        avec_ce_mot = {
+            ligne["id"]: ligne["value"]
+            for proprietaire in (None, g.utilisateur.nom)
+            for ligne in _vue(
+                "mots",
+                startkey=[proprietaire, mot],
+                endkey=[proprietaire, mot + "\ufff0"],
+            )
+        }
+        if trouves is not None:
+            avec_ce_mot = {c: t for c, t in avec_ce_mot.items() if c in trouves}
+        trouves = avec_ce_mot
+        if not trouves:
+            return []
+    return sorted(trouves or {}, key=(trouves or {}).__getitem__)
+
+
+def _par_criteres(criteres: recherche.Criteres) -> tuple[list[str], dict[str, Any]]:
+    """`_id` des documents trouvés par Mango, et la requête envoyée."""
+    index = recherche.index(criteres)
+    selecteur = {
+        # `titre` permet d'employer l'index des titres, qui sert par défaut.
+        **_visibles(titre={"$gt": None}),
+        **recherche.selecteur(criteres, g.utilisateur.nom),
+    }
+    trouves, _ = client().chercher(
+        _base(),
+        selecteur,
+        champs=POUR_TRIER,
+        limite=RESULTATS_MAXIMUM,
+        index=index,
+        # Un texte ou « au moins un » oblige à parcourir : ce n'est pas une anomalie.
+        sans_index=True,
+    )
+    recherche.trier(trouves, criteres["tri"])
+    requete = {
+        "selector": selecteur,
+        "fields": POUR_TRIER,
+        "use_index": [index, index],
+        "limit": RESULTATS_MAXIMUM,
+    }
+    return [document["_id"] for document in trouves], requete
+
+
+def rechercher(criteres: recherche.Criteres, page: int, taille: int) -> Page:
+    """Documents visibles qui répondent aux critères."""
+    actifs = recherche.actifs(criteres)
+    if not actifs:
+        return lister(page, taille)
+    debut = time.monotonic()
+    requete = None
+    if recherche.est_simple(criteres):
+        cles = _par_mots(criteres["q"])
+    else:
+        cles, requete = _par_criteres(criteres)
+    choisies = cles[(page - 1) * taille : page * taille]
+    lus = client().lire_plusieurs(_base(), choisies) if choisies else []
+    # Un document a pu devenir privé depuis la recherche.
+    documents = [d for d in lus if not d["prive"] or est_proprietaire(d)]
+    evenement(
+        "catalogue.cherche",
+        "Recherche dans le catalogue",
+        logging.DEBUG,
+        # Le nom des critères, jamais leur valeur.
+        criteres=",".join(actifs),
+        trouves=len(cles),
+        duree_ms=round((time.monotonic() - debut) * 1000),
+    )
+    return Page(documents, len(cles), page, taille, requete)
 
 
 def _signaler_refus(cle: str, raison: str) -> None:

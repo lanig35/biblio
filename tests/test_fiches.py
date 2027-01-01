@@ -2,7 +2,7 @@
 
 import pytest
 
-from biblio.fiches import DocumentSchema, simplifier, texte_de_recherche
+from biblio.fiches import DocumentSchema, mots, simplifier, texte_de_recherche
 
 SERIE = {"support": "dvd", "titre": "S", "details": {"contenu": "serie"}}
 
@@ -103,6 +103,10 @@ def test_simplifier():
     assert simplifier("  L’Œuvre  ÉTÉ\n") == "l'oeuvre ete"
 
 
+def test_mots():
+    assert mots("L’Après-guerre : nº 2 (.*)") == "l apres guerre no 2"
+
+
 def test_recherche_sans_resume_ni_synopsis():
     cd = charger(
         support="cd",
@@ -111,6 +115,13 @@ def test_recherche_sans_resume_ni_synopsis():
         genres=["Jazz"],
         details={"pistes": ["Piste Un"]},
     )
-    assert texte_de_recherche(cd) == "ete zoe jazz piste un"
+    assert texte_de_recherche(cd) == {
+        "titre": "ete",
+        "personnes": [{"nom": "zoe", "role": "interprète"}],
+        "editeur": "",
+        "serie": "",
+        "pistes": ["piste un"],
+        "langue": "",
+    }
     livre = charger(details={"resume": "secret"})
-    assert "secret" not in texte_de_recherche(livre)
+    assert "secret" not in str(texte_de_recherche(livre))

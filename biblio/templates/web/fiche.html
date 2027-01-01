@@ -12,12 +12,12 @@
     {% if details.serie or details.tome is defined %}<p class="fs-5 mb-2">{{ details.serie or "" }}{{ ", " if details.serie and details.tome is defined }}{% if details.tome is defined %}tome {{ details.tome }}{% endif %}</p>{% endif %}
     {% if document.createurs %}
     <ul class="list-unstyled fs-5 mb-4">
-      {% for createur in document.createurs %}<li>{{ createur.nom }} <span class="text-body-secondary">({{ createur.role }})</span></li>{% endfor %}
+      {% for createur in document.createurs %}<li><a href="{{ url_for('web.accueil', personne=createur.nom) }}">{{ createur.nom }}</a> <span class="text-body-secondary">({{ createur.role }})</span></li>{% endfor %}
     </ul>
     {% endif %}
     {% if infos %}
     <dl class="row gy-2 mb-4 border-top pt-4">
-      {% for nom, valeur in infos %}<div class="col-12 d-flex"><dt class="col-5 col-sm-4 fw-normal text-body-secondary">{{ nom }}</dt><dd class="col-7 col-sm-8 mb-0">{{ valeur }}</dd></div>{% endfor %}
+      {% for nom, valeur in infos %}<div class="col-12 d-flex"><dt class="col-5 col-sm-4 fw-normal text-body-secondary">{{ nom }}</dt><dd class="col-7 col-sm-8 mb-0">{% if nom == "Genres" %}{% for genre in document.genres %}<a href="{{ url_for('web.accueil', genre=genre) }}">{{ genre }}</a>{{ ", " if not loop.last }}{% endfor %}{% else %}{{ valeur }}{% endif %}</dd></div>{% endfor %}
     </dl>
     {% endif %}
     {% for titre, texte in [("Résumé", details.resume), ("Synopsis", details.synopsis)] if texte %}

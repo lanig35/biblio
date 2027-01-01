@@ -122,7 +122,13 @@ def test_seed_n_ecrit_pas_dans_les_comptes(lancer, base_demo, serveur):
 
 
 def test_seed_base_deja_remplie(lancer, base_demo, serveur):
-    serveur.replace("POST", f"{URL}/biblio_demo/_find", json={"docs": [{"_id": "x"}]})
+    def chercher(requete):
+        # Un document est présent, et son texte de recherche est à jour.
+        perime = "recherche" in json.loads(requete.body)["selector"]
+        return 200, {}, json.dumps({"docs": [] if perime else [{"_id": "x"}]})
+
+    serveur.remove("POST", f"{URL}/biblio_demo/_find")
+    serveur.add_callback("POST", f"{URL}/biblio_demo/_find", chercher)
     code, _, erreur = lancer("admin", "seed")
     assert code == 1
     assert "--ajouter" in erreur
