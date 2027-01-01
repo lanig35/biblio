@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from .. import journal
 from ..config import Configuration, ConfigurationInvalide
 from ..version import __version__
-from . import admin, compte, config, serve
+from . import admin, completion, compte, config, serve
 from .commun import Echec
 from .sorties import message, verifier_options
 
@@ -27,6 +27,7 @@ def analyseur() -> argparse.ArgumentParser:
     config.ajouter(commandes)
     admin.ajouter(commandes)
     compte.ajouter(commandes)
+    completion.ajouter(commandes)
     return principal
 
 

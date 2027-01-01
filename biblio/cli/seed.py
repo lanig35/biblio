@@ -44,7 +44,7 @@ def ajouter(actions: argparse._SubParsersAction) -> None:
         default=BASE,
         metavar="BASE",
         help=f"base à remplir, dont le nom commence par {BASE} (défaut : {BASE})",
-    )
+    ).candidats = (BASE,)
     seed.add_argument(
         "--nombre",
         type=_entier(1, MAXIMUM),
