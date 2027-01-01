@@ -1,0 +1,24 @@
+{#
+  Éléments communs aux pages des documents.
+  {% from "web/elements.html" import ariane, badges, dessin %}
+#}
+
+{# Fil d'Ariane. liens : liste de (libellé, adresse) ; courant : page affichée. #}
+{% macro ariane(liens, courant) %}
+<nav aria-label="Fil d'Ariane">
+  <ol class="breadcrumb mb-4">
+    {% for libelle, adresse in liens %}<li class="breadcrumb-item"><a href="{{ adresse }}">{{ libelle }}</a></li>{% endfor %}
+    <li class="breadcrumb-item active" aria-current="page">{{ courant }}</li>
+  </ol>
+</nav>
+{% endmacro %}
+
+{# Dessin du support, décoratif : son nom est toujours écrit à côté. #}
+{% macro dessin(sorte, largeur, hauteur, classe="flex-shrink-0 d-block") %}
+<img src="{{ url_for('static', filename=sorte.dessin) }}" width="{{ largeur }}" height="{{ hauteur }}" alt="" class="{{ classe }}">
+{% endmacro %}
+
+{% macro badges(sorte, prive, classe="") %}
+{% if prive %}<span class="badge {{ classe }} bg-body border text-body"><svg width="11" height="12" viewBox="0 0 11 12" class="me-1" aria-hidden="true"><rect x="0" y="5" width="11" height="7" rx="1.5" fill="currentColor"/><path d="M2.5 5V3.5a3 3 0 0 1 6 0V5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Privé</span>{% endif %}
+<span class="badge {{ classe }} bg-{{ sorte.couleur }}-subtle text-{{ sorte.couleur }}-emphasis">{{ sorte.etiquette }}</span>
+{% endmacro %}

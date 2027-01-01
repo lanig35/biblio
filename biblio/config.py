@@ -209,6 +209,16 @@ PARAMETRES = {
             20,
             immediat=True,
         ),
+        Parametre(
+            "catalogue",
+            "documents_par_page",
+            "Documents affichés sur une page du catalogue",
+            12,
+            int,
+            4,
+            100,
+            immediat=True,
+        ),
     )
 }
 FAMILLES = tuple(dict.fromkeys(p.famille for p in PARAMETRES.values()))

@@ -15,13 +15,14 @@ from flask import (
     flash,
     g,
     redirect,
+    render_template,
     request,
     session,
     url_for,
 )
 from flask.typing import ResponseReturnValue
 
-from .couchdb import client
+from .couchdb import Injoignable, client
 from .journal import evenement
 from .reglages import reglage
 
@@ -40,6 +41,8 @@ PAGE_SWAGGER = "api-docs.openapi_swagger_ui"
 # Seules ces routes acceptent un envoi de plus de 1 Mo.
 PHOTOS = {"web.changer_photo", "profil.Photo"}
 MEGAOCTET = 1_000_000
+# Saisies longues : une connexion expirée ne doit pas les faire perdre.
+REPRISES = {"web.ajouter_document", "web.modifier_document"}
 SANS_EFFET = {"GET", "HEAD", "OPTIONS"}
 
 
@@ -147,6 +150,7 @@ def _reconnaitre() -> Utilisateur | None:
     nom, roles, nouveau = client().lire_session(cookie)
     utilisateur = _utilisateur(nom, roles)
     if utilisateur is None:
+        g.dernier_nom = session.get("nom", "")
         evenement(
             "connexion.expiree",
             "Session expirée" if nom is None else "Session fermée : accès retiré",
@@ -207,9 +211,40 @@ def _verifier_origine() -> None:
             raise RequeteSuspecte
 
 
+def _reprendre() -> ResponseReturnValue | None:
+    """Redemande le mot de passe sans perdre le formulaire envoyé.
+
+    La page renvoie tout le formulaire à la même adresse, avec le mot de passe. Une
+    fois la personne reconnue, la requête suit son cours comme si de rien n'était.
+    """
+    erreur, code = None, 401
+    nom = request.form.get("reprise-identifiant", "")
+    if "reprise-mot-de-passe" in request.form:
+        try:
+            connecter(nom, request.form["reprise-mot-de-passe"])
+            return None
+        except (ErreurAcces, Injoignable) as echec:
+            erreur, code = echec.message, echec.code
+    champs = [
+        (cle, valeur)
+        for cle, valeur in request.form.items(multi=True)
+        if cle != "jeton" and not cle.startswith("reprise-")
+    ]
+    page = render_template(
+        "web/reprise.html",
+        adresse=request.path,
+        champs=champs,
+        identifiant=nom or g.dernier_nom,
+        erreur=erreur,
+        code=code,
+    )
+    return page, code
+
+
 def controler() -> ResponseReturnValue | None:
     """Avant chaque requête : vérifie son origine, puis la connexion."""
     g.utilisateur = None
+    g.dernier_nom = ""
     limite = 1
     if request.endpoint in PHOTOS:
         # Large, pour répondre par un message clair aux photos un peu trop lourdes.
@@ -225,6 +260,8 @@ def controler() -> ResponseReturnValue | None:
         return None
     if est_api() and request.endpoint != PAGE_SWAGGER:
         raise ErreurAcces
+    if request.method == "POST" and request.endpoint in REPRISES:
+        return _reprendre()
     suite = request.full_path.rstrip("?") if request.method == "GET" else None
     return redirect(url_for("web.connexion", suite=suite))
 

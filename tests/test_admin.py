@@ -5,10 +5,11 @@ import json
 import pytest
 import requests
 
-from biblio.schema import INDEX
+from biblio.schema import DEFINITION_VUES, INDEX
 
 from .conftest import URL
 
+VUES = f"{URL}/biblio/_design%2Fcatalogue"
 ADMIN = {"userCtx": {"name": "service", "roles": ["_admin"]}}
 
 
@@ -21,8 +22,15 @@ def test_premiere_initialisation(lancer, serveur):
     serveur.put(f"{URL}/biblio", json={"ok": True}, status=201)
     securite = serveur.put(f"{URL}/biblio/_security", json={"ok": True})
     index = serveur.post(f"{URL}/biblio/_index", json={"result": "created"})
+    serveur.get(VUES, json={"error": "not_found"}, status=404)
+    vues = serveur.put(VUES, json={"ok": True, "rev": "1-a"}, status=201)
     code, sortie, _ = lancer("admin", "init-db")
     assert code == 0
+    assert "Créé : vues catalogue" in sortie
+    assert set(json.loads(vues.calls[0].request.body)["views"]) == {
+        "visibles",
+        "genres",
+    }
     assert "Créé : base biblio" in sortie
     assert index.call_count == len(INDEX)
     droits = json.loads(securite.calls[0].request.body)
@@ -33,10 +41,11 @@ def test_relance_sans_rien_recreer(lancer, serveur):
     serveur.get(f"{URL}/_all_dbs", json=["biblio"])
     serveur.put(f"{URL}/biblio/_security", json={"ok": True})
     serveur.post(f"{URL}/biblio/_index", json={"result": "exists"})
+    serveur.get(VUES, json={"_rev": "1-a", **DEFINITION_VUES})
     assert lancer("admin", "init-db") == (0, "La base biblio est prête.\n", "")
     _, sortie, _ = lancer("admin", "init-db", "--format", "plain")
     assert sortie.splitlines()[0] == "base\tbiblio\tdéjà présent"
-    assert len(sortie.splitlines()) == 1 + len(INDEX)
+    assert len(sortie.splitlines()) == 2 + len(INDEX)
 
 
 def test_init_avec_un_compte_refuse(lancer, serveur):
@@ -53,6 +62,7 @@ def test_check_tout_va_bien(lancer, serveur):
     serveur.get(f"{URL}/biblio", json={"doc_count": 7})
     index = [{"name": nom} for nom in ("_all_docs", *INDEX)]
     serveur.get(f"{URL}/biblio/_index", json={"indexes": index})
+    serveur.get(VUES, json={"_rev": "1-a", **DEFINITION_VUES})
     code, sortie, _ = lancer("admin", "check-db", "--format", "json")
     assert code == 0
     resultat = controles(sortie)
@@ -98,6 +108,8 @@ def test_check_index_absent(lancer, serveur):
     serveur.get(f"{URL}/_session", json=ADMIN)
     serveur.get(f"{URL}/biblio", json={"doc_count": 0})
     serveur.get(f"{URL}/biblio/_index", json={"indexes": [{"name": "type-titre"}]})
+    serveur.get(VUES, json={"_rev": "1-a", "views": {}})
     code, sortie, _ = lancer("admin", "check-db", "--format", "json")
     assert code == 1
-    assert "type-auteur, type-document" in controles(sortie)["index"][1]
+    detail = controles(sortie)["index"][1]
+    assert "type-auteur, type-code, type-document, vues catalogue" in detail
