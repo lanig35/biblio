@@ -162,6 +162,14 @@ class ClientCouchDB:
         reponse = self._requete("PUT", base, document["_id"], json=document)
         return {**document, "_rev": reponse["rev"]}
 
+    def ecrire_lot(self, base: str, documents: list[Document]) -> list[str]:
+        """Écrit plusieurs documents en un appel. Renvoie les `_id` refusés.
+
+        CouchDB répond pour chaque document : les autres sont bien enregistrés.
+        """
+        reponse = self._requete("POST", base, "_bulk_docs", json={"docs": documents})
+        return [resultat["id"] for resultat in reponse if "error" in resultat]
+
     def supprimer(self, base: str, identifiant: str, rev: str) -> None:
         """Supprime la révision `rev` du document."""
         self._requete("DELETE", base, identifiant, params={"rev": rev})
@@ -260,6 +268,10 @@ class ClientCouchDB:
     def creer_base(self, base: str) -> None:
         """Crée une base."""
         self._requete("PUT", base)
+
+    def supprimer_base(self, base: str) -> None:
+        """Supprime une base et tout son contenu."""
+        self._requete("DELETE", base)
 
     def fermer_base(self, base: str) -> None:
         """Réserve la base aux administrateurs CouchDB."""

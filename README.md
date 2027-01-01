@@ -86,6 +86,42 @@ biblio serve                        # http://127.0.0.1:8770
 
 Sauf `/api/v1/sante`, tout demande une connexion.
 
+## Base de démonstration
+
+`biblio admin seed` remplit une base à part avec des documents fictifs, pour essayer Biblio
+sans toucher au vrai catalogue. La commande utilise Faker, à installer une fois :
+`pip install -e ".[demo]"` (déjà présent avec `.[dev]`).
+
+```bash
+biblio admin seed                          # 200 documents dans biblio_demo
+biblio admin seed --base biblio_demo_2 --nombre 3000 --graine 42
+BIBLIO_COUCHDB_BASE=biblio_demo BIBLIO_SERVEUR_PORT=8771 biblio serve
+```
+
+- Le nom de la base commence toujours par `biblio_demo`. La base de `couchdb.base` est refusée.
+- Aucun compte n'est créé : on se connecte avec son compte habituel. Les documents sont
+  répartis entre les comptes existants et des propriétaires fictifs.
+- `--graine` redonne les mêmes documents, avec la même version de Faker et les mêmes comptes.
+  Les dates d'ajout suivent le jour de la commande.
+- `--ajouter` complète une base qui contient déjà des documents.
+
+### Supprimer une base
+
+```bash
+biblio admin drop biblio_demo --dry-run    # contrôle, sans rien supprimer
+biblio admin drop biblio_demo              # demande de retaper le nom de la base
+```
+
+| Base | Suppression |
+|---|---|
+| Base système, dont le nom commence par `_` | Toujours refusée |
+| Base de `couchdb.base`, ou base sans les vues de Biblio | Refusée, sauf avec `--force` |
+| Autre base de Biblio | Après confirmation, ou avec `--yes` dans un script |
+
+`--force` demande toujours une confirmation au clavier : il ne s'utilise pas avec `--yes`.
+**Sauvegardez avant d'utiliser `--force`** : il permet de supprimer le vrai catalogue, ou la
+base d'une autre application.
+
 ## Accès des utilisateurs
 
 Les comptes sont ceux de la base `_users` de CouchDB, partagée avec d'autres applications.

@@ -14,7 +14,7 @@ import requests
 from flask import current_app
 from PIL import Image
 
-from biblio import comptes, create_app, schema
+from biblio import comptes, create_app, demo, schema
 from biblio.config import Configuration
 from biblio.couchdb import Conflit, Introuvable
 
@@ -247,3 +247,16 @@ def test_documents_complets(client, nom):
     finally:
         document = client.lire(comptes.BASE, comptes.PREFIXE + autre)
         client.supprimer(comptes.BASE, document["_id"], document["_rev"])
+
+
+def test_base_de_demonstration(client, base):
+    """Remplissage par lots, puis suppression de la base."""
+    assert schema.est_biblio(client, base)
+    assert demo.remplir(client, base, 600, 1, ["alain"]) == 0
+    assert client.infos_base(base)["doc_count"] >= 600
+    lignes = client.vue(base, schema.VUES, "visibles")
+    assert lignes[0]["value"] == 600
+    # Même graine : chaque document existe déjà.
+    assert demo.remplir(client, base, 600, 1, ["alain"]) == 600
+    schema.supprimer(client, base)
+    assert base not in client.bases()
