@@ -60,17 +60,17 @@ biblio config show --format json | jq -r '.[] | select(.source == "fichier") | .
 biblio config show --format table --columns cle,valeur,variable
 ```
 
+Toutes les commandes qui affichent un résultat ont ces options.
 Seul le résultat va sur la sortie standard, les messages vont sur la sortie d'erreur.
 Codes de retour : 0 succès, 1 échec, 2 arguments invalides.
 
 ## Démarrage
 
-Depuis le dossier du dépôt :
-
 ```bash
-flask init-db                      # crée la base et les index ; peut être relancée
-flask compte ajouter alain --admin # donne l'accès à un premier compte
-biblio serve                       # http://127.0.0.1:8770
+biblio admin check-db               # vérifie CouchDB, le compte de service et la base
+biblio admin init-db                # crée la base et les index ; peut être relancée
+biblio compte ajouter alain --admin # donne l'accès à un premier compte
+biblio serve                        # http://127.0.0.1:8770
 ```
 
 `serveur.adresse` à `0.0.0.0` rend Biblio accessible depuis le réseau local.
@@ -93,10 +93,10 @@ Un compte n'entre dans Biblio que s'il a le rôle `biblio` ou `biblio_admin`.
 
 | Commande | Effet |
 |---|---|
-| `flask compte ajouter NOM` | Ouvre l'accès. Le mot de passe d'un compte existant ne change pas ; un compte absent est créé |
-| `flask compte ajouter NOM --admin` | Donne aussi les droits d'administrateur |
-| `flask compte retirer NOM` | Retire l'accès et les droits d'administrateur. Le compte CouchDB est conservé |
-| `flask compte lister` | Affiche les comptes qui ont accès |
+| `biblio compte ajouter NOM` | Ouvre l'accès. Le mot de passe d'un compte existant ne change pas ; un compte absent est créé |
+| `biblio compte ajouter NOM --admin` | Donne aussi les droits d'administrateur |
+| `biblio compte retirer NOM` | Retire l'accès et les droits d'administrateur. Le compte CouchDB est conservé |
+| `biblio compte lister` | Affiche les comptes qui ont accès |
 
 La durée d'une connexion est celle de CouchDB : 10 minutes d'inactivité par défaut.
 

@@ -1,36 +1,28 @@
 """Commande `biblio`."""
 
-import io
 import json
 import subprocess
 import sys
 
 import pytest
 
-from biblio.cli import main
 from biblio.config import PARAMETRES
 
+from .conftest import ENVIRONNEMENT
 
-@pytest.fixture
-def lancer(capsys):
-    """Exécute la commande. Renvoie le code, la sortie et les messages."""
 
-    def executer(*arguments):
-        try:
-            code = main(arguments)
-        except SystemExit as fin:
-            code = fin.code
-        sortie = capsys.readouterr()
-        return code, sortie.out, sortie.err
-
-    return executer
+@pytest.fixture(autouse=True)
+def sans_reglages(lancer, monkeypatch):
+    """Retire les réglages de CouchDB donnés aux autres commandes."""
+    for nom in ENVIRONNEMENT:
+        monkeypatch.delenv(nom)
 
 
 @pytest.fixture
-def mot_de_passe(monkeypatch, lancer):
+def mot_de_passe(lancer):
     """Enregistre un mot de passe par l'entrée standard."""
-    monkeypatch.setattr(sys, "stdin", io.StringIO("tres-secret\n"))
-    assert lancer("config", "set", "couchdb.mot_de_passe")[0] == 0
+    commande = ("config", "set", "couchdb.mot_de_passe")
+    assert lancer(*commande, saisie="tres-secret\n")[0] == 0
 
 
 def test_show_text(lancer):
@@ -91,6 +83,11 @@ def test_options_invalides(lancer, options):
     assert erreur
 
 
+def test_option_column_acceptee_au_singulier(lancer):
+    options = ["--format", "table", "--column", "nom"]
+    assert lancer("config", "show", "comptes", *options)[0] == 0
+
+
 def test_set_get_unset(lancer):
     code, sortie, erreur = lancer("config", "set", "couchdb.port", "6000")
     assert code == 0
@@ -142,6 +139,7 @@ def test_erreurs_sans_trace(lancer):
     assert (code, sortie) == (1, "")
     assert "Paramètre inconnu" in erreur
     assert lancer("serve")[0] == 1
+    assert lancer("admin", "check-db")[0] == 1
 
 
 def test_demarrage_sans_charger_flask():

@@ -7,7 +7,8 @@ from collections.abc import Sequence
 
 from ..config import ConfigurationInvalide
 from ..version import __version__
-from . import config, serve
+from . import admin, compte, config, serve
+from .commun import Echec
 from .sorties import message, verifier_options
 
 
@@ -20,8 +21,10 @@ def analyseur() -> argparse.ArgumentParser:
     commandes = principal.add_subparsers(
         dest="commande", required=True, metavar="COMMANDE"
     )
-    config.ajouter(commandes)
     serve.ajouter(commandes)
+    config.ajouter(commandes)
+    admin.ajouter(commandes)
+    compte.ajouter(commandes)
     return principal
 
 
@@ -33,7 +36,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         code = options.executer(options)
         sys.stdout.flush()
         return code
-    except ConfigurationInvalide as erreur:
+    except (ConfigurationInvalide, Echec) as erreur:
         message(f"biblio : {erreur}")
         return 1
     except KeyboardInterrupt:

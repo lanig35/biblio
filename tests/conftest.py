@@ -1,11 +1,14 @@
 """Éléments communs aux tests unitaires. Aucun appel réseau réel."""
 
+import io
 import os
+import sys
 
 import pytest
 import responses
 
 from biblio import create_app
+from biblio.cli import main
 from biblio.config import Configuration
 
 URL = "http://couchdb.test:5984"
@@ -35,6 +38,24 @@ def biblio(fichier_config):
     app = create_app(Configuration(ENVIRONNEMENT, fichier_config))
     app.testing = True
     return app
+
+
+@pytest.fixture
+def lancer(capsys, monkeypatch):
+    """Exécute `biblio`. Renvoie le code, la sortie et les messages."""
+    for nom, valeur in ENVIRONNEMENT.items():
+        monkeypatch.setenv(nom, valeur)
+
+    def executer(*arguments, saisie=""):
+        monkeypatch.setattr(sys, "stdin", io.StringIO(saisie))
+        try:
+            code = main(arguments)
+        except SystemExit as fin:
+            code = fin.code
+        sortie = capsys.readouterr()
+        return code, sortie.out, sortie.err
+
+    return executer
 
 
 @pytest.fixture

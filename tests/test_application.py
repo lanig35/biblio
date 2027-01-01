@@ -38,7 +38,7 @@ def test_base_non_initialisee(navigateur, serveur):
     serveur.get(f"{URL}/biblio", json={"error": "not_found"}, status=404)
     reponse = navigateur.get("/api/v1/sante")
     assert reponse.status_code == 503
-    assert "flask init-db" in reponse.json["message"]
+    assert "biblio admin init-db" in reponse.json["message"]
 
 
 def test_adresse_inconnue(navigateur):

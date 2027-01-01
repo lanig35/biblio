@@ -57,12 +57,20 @@ def client(base, tmp_path):
     app = create_app(Configuration(environnement(base), tmp_path / "config.ini"))
     with app.app_context():
         couchdb = app.extensions["couchdb"]
-        assert len(schema.initialiser(couchdb, base)) == 1 + len(schema.INDEX)
+        elements = schema.initialiser(couchdb, base)
+        assert len(elements) == 1 + len(schema.INDEX)
+        assert all(cree for _, _, cree in elements)
         yield couchdb
 
 
 def test_initialisation_repetee(client, base):
-    assert schema.initialiser(client, base) == []
+    assert not any(cree for _, _, cree in schema.initialiser(client, base))
+
+
+def test_controle_de_la_base(client, base):
+    assert "_admin" in client.roles_service()
+    assert client.version()
+    assert client.noms_index(base) >= set(schema.INDEX)
 
 
 def test_base_fermee_aux_anonymes(client, base):
@@ -119,7 +127,7 @@ def test_acces_a_un_compte_partage(client, nom):
         },
     )
     assert comptes.ouvrir_acces(client, nom, admin=True)
-    assert nom in [compte["name"] for compte in comptes.lister(client)]
+    assert (nom, True) in comptes.lister(client)
 
     # Le mot de passe fonctionne toujours, et les rôles sont visibles.
     assert client.ouvrir_session(nom, "mauvais") is None
@@ -140,7 +148,7 @@ def test_session_invalide(client):
 
 
 def test_connexion_complete(client, nom):
-    comptes.creer(client, nom, "mot-de-passe-test")
+    comptes.creer(client, nom, "mot-de-passe-test", longueur_minimale=8)
     navigateur = current_app.test_client()
     corps = {"identifiant": nom, "mot_de_passe": "mot-de-passe-test"}
     assert navigateur.post("/api/v1/session", json=corps).status_code == 201

@@ -1,18 +1,16 @@
 """`biblio config` : consulter et modifier le fichier de configuration local."""
 
 import argparse
-import getpass
-import sys
 
 from ..config import (
     FAMILLES,
     MASQUE,
     PARAMETRES,
     Configuration,
-    ConfigurationInvalide,
     Parametre,
     parametre,
 )
+from .commun import demander_secret
 from .sorties import Colonnes, Ligne, afficher, ajouter_options, en_chaine, message
 
 COLONNES = Colonnes(
@@ -140,12 +138,7 @@ def _saisir(options: argparse.Namespace, param: Parametre) -> str:
             f"{param.cle} est secret : lancez la commande sans la valeur, "
             "elle vous sera demandée"
         )
-    if not sys.stdin.isatty():
-        return sys.stdin.readline().rstrip("\r\n")
-    saisie = getpass.getpass(f"{param.description} : ")
-    if saisie != getpass.getpass("Confirmation : "):
-        raise ConfigurationInvalide("Les deux saisies sont différentes.")
-    return saisie
+    return demander_secret(param.description)
 
 
 def definir(options: argparse.Namespace) -> int:

@@ -19,5 +19,7 @@ def servir(options: argparse.Namespace) -> int:
 
     app = create_app()
     valeur = app.extensions["configuration"].valeur
-    app.run(host=valeur("serveur.adresse"), port=valeur("serveur.port"))
+    app.run(
+        host=valeur("serveur.adresse"), port=valeur("serveur.port"), load_dotenv=False
+    )
     return 0
