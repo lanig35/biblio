@@ -125,6 +125,16 @@ def lister(page: int, taille: int) -> Page:
     return Page(documents, compter(), page, taille)
 
 
+def _signaler_refus(cle: str, raison: str) -> None:
+    evenement(
+        "document.refuse",
+        "Document protégé",
+        logging.WARNING,
+        document=cle,
+        raison=raison,
+    )
+
+
 def lire(cle: str) -> Document:
     """Lit un document visible. Lève `DocumentIntrouvable` sinon."""
     try:
@@ -132,6 +142,8 @@ def lire(cle: str) -> Document:
     except Introuvable as erreur:
         raise DocumentIntrouvable(str(erreur)) from erreur
     if document["prive"] and not est_proprietaire(document):
+        # Le journal garde la trace du refus, que la réponse ne distingue pas.
+        _signaler_refus(cle, "privé")
         raise DocumentIntrouvable(f"Document {cle} : privé")
     return document
 
@@ -140,7 +152,7 @@ def lire_pour_modifier(cle: str) -> Document:
     """Lit un document que la personne connectée a le droit de changer."""
     document = lire(cle)
     if not peut_modifier(document):
-        evenement("document.refuse", "Document protégé", logging.WARNING, document=cle)
+        _signaler_refus(cle, "ajouté par quelqu'un d'autre")
         raise DroitInsuffisant
     return document
 

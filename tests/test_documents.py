@@ -111,6 +111,19 @@ def test_journal_sans_titre(alice, prive, caplog):
     assert "confidentiel" not in caplog.text
 
 
+def test_refus_journalises(en_tant_que, commun, prive, caplog):
+    bob = en_tant_que("bob")
+    bob.get(f"{API}/{'0' * 32}")
+    assert not caplog.records
+    bob.get(f"{API}/{prive['id']}")
+    bob.get(f"/documents/{commun['id']}/modifier")
+    refus = [(r.evenement, r.levelname, r.champs["document"]) for r in caplog.records]
+    assert refus == [
+        ("document.refuse", "WARNING", prive["id"]),
+        ("document.refuse", "WARNING", commun["id"]),
+    ]
+
+
 # Droits
 
 
