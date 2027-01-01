@@ -2,11 +2,11 @@
 
 from flask import current_app
 from flask.views import MethodView
-from flask_smorest import Blueprint
 from marshmallow import Schema, fields
 
 from .. import schema
 from ..couchdb import client
+from .outils import Blueprint
 
 bp = Blueprint("sante", __name__, description="État de l'application")
 
@@ -21,6 +21,7 @@ class SanteSchema(Schema):
 class Sante(MethodView):
     """Contrôle de l'accès à la base."""
 
+    @bp.doc(security=[])
     @bp.response(200, SanteSchema)
     @bp.alt_response(503, description="Base injoignable ou non initialisée")
     def get(self):

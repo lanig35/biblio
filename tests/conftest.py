@@ -35,3 +35,24 @@ def serveur():
     """Réponses HTTP simulées ; toute autre requête échoue."""
     with responses.RequestsMock() as simulation:
         yield simulation
+
+
+@pytest.fixture
+def navigateur(biblio):
+    """Navigateur sans session."""
+    return biblio.test_client()
+
+
+@pytest.fixture
+def connecte(navigateur, serveur):
+    """Navigateur avec une session ouverte au nom d'alice."""
+    serveur.get(f"{URL}/_session", json=session_couchdb("alice", "biblio"))
+    with navigateur.session_transaction() as session:
+        session["couchdb"] = "cookie"
+        session["jeton"] = "jeton"
+    return navigateur
+
+
+def session_couchdb(nom, *roles):
+    """Réponse de GET /_session."""
+    return {"ok": True, "userCtx": {"name": nom, "roles": list(roles)}}

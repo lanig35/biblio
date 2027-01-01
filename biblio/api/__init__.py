@@ -4,7 +4,7 @@ from flask import Flask
 from flask_smorest import Api
 
 from ..version import __version__
-from . import sante
+from . import sante, session
 
 PREFIXE = "/api/v1"
 
@@ -16,6 +16,8 @@ CONFIGURATION = {
     "OPENAPI_JSON_PATH": "openapi.json",
     "OPENAPI_SWAGGER_UI_PATH": "docs",
     "OPENAPI_SWAGGER_UI_URL": "/static/vendor/swagger-ui/",
+    # Toutes les opérations demandent une session, sauf mention contraire.
+    "API_SPEC_OPTIONS": {"security": [{"session": []}]},
 }
 
 
@@ -23,4 +25,9 @@ def init_app(app: Flask) -> None:
     """Enregistre l'API et sa documentation."""
     app.config.from_mapping(CONFIGURATION)
     api = Api(app)
+    api.spec.components.security_scheme(
+        "session",
+        {"type": "apiKey", "in": "cookie", "name": app.config["SESSION_COOKIE_NAME"]},
+    )
     api.register_blueprint(sante.bp, url_prefix=f"{PREFIXE}/sante")
+    api.register_blueprint(session.bp, url_prefix=f"{PREFIXE}/session")

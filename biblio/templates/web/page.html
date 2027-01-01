@@ -1,0 +1,10 @@
+{# Gabarit des pages de l'application : ajoute la déconnexion à base.html. #}
+{% extends "base.html" %}
+{% block session %}
+{% if g.utilisateur %}
+<form method="post" action="{{ url_for('web.deconnexion') }}">
+  <input type="hidden" name="jeton" value="{{ jeton_csrf() }}">
+  <button type="submit" class="btn btn-outline-secondary">Se déconnecter</button>
+</form>
+{% endif %}
+{% endblock %}
