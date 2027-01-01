@@ -159,8 +159,13 @@ class ClientCouchDB:
         tri: list[dict[str, str]] | None = None,
         limite: int = 25,
         signet: str | None = None,
+        sans_index: bool = False,
     ) -> tuple[list[Document], str | None]:
-        """Requête Mango. Renvoie une page de documents et le signet de la suivante."""
+        """Requête Mango. Renvoie une page de documents et le signet de la suivante.
+
+        CouchDB signale les requêtes sans index, et l'avertissement est journalisé.
+        `sans_index` indique que le parcours de la base est voulu.
+        """
         corps: dict[str, Any] = {"selector": selecteur, "limit": limite}
         if champs:
             corps["fields"] = champs
@@ -169,7 +174,8 @@ class ClientCouchDB:
         if signet:
             corps["bookmark"] = signet
         reponse = self._requete("POST", base, "_find", json=corps)
-        if avertissement := reponse.get("warning"):
+        avertissement = reponse.get("warning")
+        if avertissement and not sans_index:
             current_app.logger.warning("Requête Mango : %s", avertissement)
         return reponse["docs"], reponse.get("bookmark")
 

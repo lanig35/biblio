@@ -79,8 +79,7 @@ def retirer_acces(client: ClientCouchDB, nom: str) -> bool:
 
 def lister(client: ClientCouchDB) -> list[dict[str, Any]]:
     """Comptes ayant accès à Biblio, triés par nom."""
-    # Borner _id permet à Mango d'utiliser l'index principal, sans en créer un
-    # dans une base partagée.
+    # La base est petite et partagée : la parcourir vaut mieux qu'y créer un index.
     selecteur = {
         "_id": {"$gt": PREFIXE},
         "roles": {"$elemMatch": {"$in": [ROLE, ROLE_ADMIN]}},
@@ -89,7 +88,12 @@ def lister(client: ClientCouchDB) -> list[dict[str, Any]]:
     signet = None
     while True:
         page, signet = client.chercher(
-            BASE, selecteur, champs=["name", "roles"], limite=100, signet=signet
+            BASE,
+            selecteur,
+            champs=["name", "roles"],
+            limite=100,
+            signet=signet,
+            sans_index=True,
         )
         comptes += page
         if len(page) < 100:

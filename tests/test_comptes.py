@@ -91,10 +91,14 @@ def test_retirer_un_compte_absent(biblio, serveur):
     assert "n'existe pas" in resultat.output
 
 
-def test_lister(biblio, serveur):
+def test_lister(biblio, serveur, caplog):
     docs = [
         {"name": "bob", "roles": ["biblio"]},
         {"name": "Alain", "roles": ["biblio", "biblio_admin"]},
     ]
-    serveur.post(f"{URL}/_users/_find", json={"docs": docs, "bookmark": "x"})
+    serveur.post(
+        f"{URL}/_users/_find",
+        json={"docs": docs, "bookmark": "x", "warning": "No matching index found"},
+    )
     assert lancer(biblio, "lister").output == "Alain (administrateur)\nbob\n"
+    assert not caplog.records
