@@ -4,6 +4,7 @@ import argparse
 from typing import TYPE_CHECKING
 
 from ..config import Configuration
+from . import drop, seed
 from .commun import avec_couchdb, expliquer
 from .sorties import Colonnes, Ligne, afficher, ajouter_options
 
@@ -38,6 +39,9 @@ def ajouter(commandes: argparse._SubParsersAction) -> None:
     )
     check.set_defaults(executer=controler, lecture=True)
     ajouter_options(check, CHECK)
+
+    seed.ajouter(actions)
+    drop.ajouter(actions)
 
 
 @avec_couchdb

@@ -1,5 +1,6 @@
 """Création et contrôle de la base de l'application."""
 
+import logging
 from typing import Any
 
 from .couchdb import BaseAbsente, ClientCouchDB, Introuvable
@@ -54,6 +55,17 @@ def _installer_vues(client: ClientCouchDB, base: str) -> bool:
         return False
     client.ecrire(base, {**document, "_id": f"_design/{VUES}", **DEFINITION_VUES})
     return True
+
+
+def est_biblio(client: ClientCouchDB, base: str) -> bool:
+    """Indique si la base porte les vues de Biblio, quelle qu'en soit la version."""
+    return "visibles" in _vues_enregistrees(client, base).get("views", {})
+
+
+def supprimer(client: ClientCouchDB, base: str) -> None:
+    """Supprime la base. Les contrôles et la confirmation reviennent à l'appelant."""
+    client.supprimer_base(base)
+    evenement("base.supprimee", "Base supprimée", logging.WARNING, base=base)
 
 
 def manquants(client: ClientCouchDB, base: str) -> list[str]:

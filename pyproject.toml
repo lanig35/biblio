@@ -19,7 +19,8 @@ dependencies = [
 biblio = "biblio.cli:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "responses>=0.25", "ruff>=0.12"]
+demo = ["faker>=40"]
+dev = ["faker>=40", "pytest>=8", "responses>=0.25", "ruff>=0.12"]
 serveur = ["gunicorn>=23"]
 
 [tool.setuptools]
