@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block titre %}Connexion{% endblock %}
+{% block page %}
+<div class="min-vh-100 d-flex flex-column bg-body-tertiary">
+  <div class="d-lg-none flex-grow-1 d-flex flex-column justify-content-end px-4 pt-4 border-bottom border-5 border-primary-subtle">
+    <img src="{{ url_for('static', filename='illustrations/etagere-mobile.svg') }}" width="372" class="img-fluid mx-auto" alt="">
+  </div>
+  <div class="flex-lg-grow-1 d-flex align-items-end pt-lg-4">
+    <div class="d-none d-lg-flex justify-content-end overflow-hidden w-100">
+      <img src="{{ url_for('static', filename='illustrations/etagere-gauche.svg') }}" width="700" height="440" class="flex-shrink-0" alt="">
+    </div>
+    <main class="bg-body p-4 p-sm-5 mx-auto w-100 flex-shrink-0" style="max-width: 420px">
+      <div class="d-flex align-items-end gap-2 mb-4">
+        <img src="{{ url_for('static', filename='logo.svg') }}" width="34" height="34" alt="">
+        <span class="fs-4 fw-bold lh-1">Biblio</span>
+      </div>
+      <h1 class="h3 fw-semibold mb-4">Connectez-vous à votre catalogue</h1>
+      {% include "messages.html" %}
+      {% if erreur %}
+      <div id="erreur" class="alert alert-{{ 'warning' if code == 503 else 'danger' }}" role="alert">
+        {% if code == 503 %}<strong class="d-block">Le catalogue ne répond pas</strong>{% endif %}
+        {{ erreur }}
+      </div>
+      {% endif %}
+      {% set invalide = code == 401 %}
+      <form method="post" action="{{ url_for('web.connexion') }}" class="d-flex flex-column gap-3" aria-label="Connexion">
+        <input type="hidden" name="jeton" value="{{ jeton_csrf() }}">
+        <input type="hidden" name="suite" value="{{ suite or '' }}">
+        <div class="form-floating">
+          <input type="text" id="identifiant" name="identifiant" class="form-control{{ ' is-invalid' if invalide }}" placeholder="Identifiant" autocomplete="username" autocapitalize="none" spellcheck="false" value="{{ identifiant }}" required{% if invalide %} aria-invalid="true" aria-describedby="erreur"{% endif %}>
+          <label for="identifiant">Identifiant</label>
+        </div>
+        <div class="form-floating">
+          <input type="password" id="mot-de-passe" name="mot_de_passe" class="form-control{{ ' is-invalid' if invalide }}" placeholder="Mot de passe" autocomplete="current-password" required{% if invalide %} aria-invalid="true" aria-describedby="erreur"{% endif %}>
+          <label for="mot-de-passe">Mot de passe</label>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg mt-2">Se connecter</button>
+      </form>
+      <p class="text-body-secondary mt-4 mb-0">Pas encore de compte ? Demandez à l'administrateur de vous en créer un.</p>
+    </main>
+    <div class="d-none d-lg-flex overflow-hidden w-100">
+      <img src="{{ url_for('static', filename='illustrations/etagere-droite.svg') }}" width="700" height="440" class="flex-shrink-0" alt="">
+    </div>
+  </div>
+  <div class="d-none d-lg-block bg-body-secondary border-top border-5 border-primary-subtle py-5"></div>
+</div>
+{% endblock %}

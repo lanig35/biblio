@@ -1,7 +1,7 @@
 """Essais sur un vrai CouchDB, dans une base temporaire supprimée à la fin.
 
 Ignorés si TEST_COUCHDB_URL, TEST_COUCHDB_USER et TEST_COUCHDB_PASSWORD
-ne sont pas définies. La base `_users` n'est pas touchée.
+ne sont pas définies. Des comptes `test_biblio_...` sont créés puis supprimés.
 """
 
 import os
@@ -9,8 +9,9 @@ import uuid
 
 import pytest
 import requests
+from flask import current_app
 
-from biblio import create_app, schema
+from biblio import comptes, create_app, schema
 from biblio.couchdb import Conflit, Introuvable
 
 REGLAGES = {
@@ -76,3 +77,58 @@ def test_recherche_triee_et_paginee(client, base):
     page, signet = client.chercher(base, selecteur, tri=tri, limite=2)
     suite, _ = client.chercher(base, selecteur, tri=tri, limite=2, signet=signet)
     assert [d["titre"] for d in page + suite] == ["A", "B", "C"]
+
+
+@pytest.fixture
+def nom(client):
+    """Nom d'un compte temporaire, supprimé de `_users` à la fin."""
+    nom = f"test_biblio_{uuid.uuid4().hex}"
+    yield nom
+    try:
+        document = client.lire(comptes.BASE, comptes.PREFIXE + nom)
+    except Introuvable:
+        return
+    client.supprimer(comptes.BASE, document["_id"], document["_rev"])
+
+
+def test_acces_a_un_compte_partage(client, nom):
+    client.ecrire(
+        comptes.BASE,
+        {
+            "_id": comptes.PREFIXE + nom,
+            "type": "user",
+            "name": nom,
+            "roles": ["autre_application"],
+            "password": "mot-de-passe-test",
+            "autre_champ": {"a": 1},
+        },
+    )
+    assert comptes.ouvrir_acces(client, nom, admin=True)
+    assert nom in [compte["name"] for compte in comptes.lister(client)]
+
+    # Le mot de passe fonctionne toujours, et les rôles sont visibles.
+    assert client.ouvrir_session(nom, "mauvais") is None
+    cookie = client.ouvrir_session(nom, "mot-de-passe-test")
+    titulaire, roles, _ = client.lire_session(cookie)
+    assert titulaire == nom
+    assert set(roles) == {"autre_application", "biblio", "biblio_admin"}
+
+    assert comptes.retirer_acces(client, nom)
+    document = client.lire(comptes.BASE, comptes.PREFIXE + nom)
+    assert document["roles"] == ["autre_application"]
+    assert document["autre_champ"] == {"a": 1}
+    assert client.ouvrir_session(nom, "mot-de-passe-test")
+
+
+def test_session_invalide(client):
+    assert client.lire_session("faux")[0] is None
+
+
+def test_connexion_complete(client, nom):
+    comptes.creer(client, nom, "mot-de-passe-test")
+    navigateur = current_app.test_client()
+    corps = {"identifiant": nom, "mot_de_passe": "mot-de-passe-test"}
+    assert navigateur.post("/api/v1/session", json=corps).status_code == 201
+    attendu = {"identifiant": nom, "administrateur": False}
+    assert navigateur.get("/api/v1/session").json == attendu
+    assert navigateur.get("/").status_code == 200

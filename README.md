@@ -2,7 +2,7 @@
 
 Catalogue partagé de livres, BD, CD et DVD. Application Flask, données dans CouchDB.
 
-Version actuelle : le socle (configuration, accès à CouchDB, API documentée, gabarit web).
+Version actuelle : connexion et déconnexion, gestion des accès, API documentée.
 
 ## Installation
 
@@ -27,8 +27,9 @@ En HTTP, le mot de passe de ce compte circule en clair entre Biblio et CouchDB :
 ## Démarrage
 
 ```bash
-flask init-db   # crée la base et les index ; peut être relancée sans risque
-flask run       # http://127.0.0.1:8770
+flask init-db                      # crée la base et les index ; peut être relancée
+flask compte ajouter alain --admin # donne l'accès à un premier compte
+flask run                          # http://127.0.0.1:8770
 ```
 
 | Adresse | Contenu |
@@ -40,6 +41,22 @@ flask run       # http://127.0.0.1:8770
 
 `/api/v1/sante` répond 200 si la base est accessible, 503 sinon.
 
+Sauf `/api/v1/sante`, tout demande une connexion.
+
+## Accès des utilisateurs
+
+Les comptes sont ceux de la base `_users` de CouchDB, partagée avec d'autres applications.
+Un compte n'entre dans Biblio que s'il a le rôle `biblio` ou `biblio_admin`.
+
+| Commande | Effet |
+|---|---|
+| `flask compte ajouter NOM` | Ouvre l'accès. Le mot de passe d'un compte existant ne change pas ; un compte absent est créé |
+| `flask compte ajouter NOM --admin` | Donne aussi les droits d'administrateur |
+| `flask compte retirer NOM` | Retire l'accès et les droits d'administrateur. Le compte CouchDB est conservé |
+| `flask compte lister` | Affiche les comptes qui ont accès |
+
+La durée d'une connexion est celle de CouchDB : 10 minutes d'inactivité par défaut.
+
 ## Tests
 
 ```bash
@@ -47,8 +64,8 @@ ruff check . && ruff format --check .
 pytest
 ```
 
-Les tests d'intégration sont ignorés par défaut. Pour les lancer sur un vrai CouchDB,
-dans une base temporaire supprimée à la fin :
+Les tests d'intégration sont ignorés par défaut. Sur un vrai CouchDB, ils créent une base
+`biblio_test_...` et des comptes `test_biblio_...` dans `_users`, puis les suppriment :
 
 ```bash
 export TEST_COUCHDB_URL=http://192.168.1.16:5984 TEST_COUCHDB_USER=admin

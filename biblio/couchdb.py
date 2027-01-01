@@ -18,6 +18,7 @@ class ErreurCouchDB(Exception):
 
     code = 500
     message = "Une erreur est survenue dans la base de données."
+    statut: int | None = None  # statut HTTP renvoyé par CouchDB
 
 
 class Injoignable(ErreurCouchDB):
@@ -59,33 +60,79 @@ class ClientCouchDB:
         self._auth = (utilisateur, mot_de_passe)
         self._local = threading.local()
 
-    @property
-    def _session(self) -> requests.Session:
-        if not hasattr(self._local, "session"):
+    def _session(self, service: bool = True) -> requests.Session:
+        """Session HTTP du thread : compte de service, ou aucun compte."""
+        nom = "service" if service else "anonyme"
+        if not hasattr(self._local, nom):
             session = requests.Session()
-            session.auth = self._auth
+            # Sans compte, une fonction neutre évite que requests lise ~/.netrc.
+            session.auth = self._auth if service else lambda requete: requete
             session.headers["Accept"] = "application/json"
             # Depuis la version 3.4, CouchDB peut répondre à Basic par un cookie.
-            # Le refuser évite d'envoyer plus tard un cookie périmé.
+            # Refuser les cookies évite d'en envoyer un périmé, ou celui d'un autre.
             session.cookies.set_policy(DefaultCookiePolicy(allowed_domains=[]))
-            self._local.session = session
-        return self._local.session
+            setattr(self._local, nom, session)
+        return getattr(self._local, nom)
 
-    def _requete(self, methode: str, *chemin: str, **options: Any) -> Any:
+    def _envoyer(
+        self, session: requests.Session, methode: str, *chemin: str, **options: Any
+    ) -> tuple[Any, str | None]:
+        """Envoie une requête. Renvoie le JSON et le cookie AuthSession éventuel."""
         url = "/".join([self._url, *(quote(partie, safe="") for partie in chemin)])
         try:
-            reponse = self._session.request(methode, url, timeout=DELAI, **options)
+            reponse = session.request(methode, url, timeout=DELAI, **options)
             reponse.raise_for_status()
-            return reponse.json()
+            return reponse.json(), reponse.cookies.get("AuthSession")
         except (requests.ConnectionError, requests.Timeout) as erreur:
             raise Injoignable(f"{methode} {url} : {erreur}") from erreur
         except requests.HTTPError as erreur:
-            classe = {404: Introuvable, 409: Conflit}.get(
-                erreur.response.status_code, ErreurCouchDB
-            )
-            raise classe(str(erreur)) from erreur
+            statut = erreur.response.status_code
+            classe = {404: Introuvable, 409: Conflit}.get(statut, ErreurCouchDB)
+            echec = classe(str(erreur))
+            echec.statut = statut
+            raise echec from erreur
         except requests.exceptions.RequestException as erreur:
             raise ErreurCouchDB(f"{methode} {url} : {erreur}") from erreur
+
+    def _requete(self, methode: str, *chemin: str, **options: Any) -> Any:
+        """Requête faite avec le compte de service."""
+        return self._envoyer(self._session(), methode, *chemin, **options)[0]
+
+    def ouvrir_session(self, nom: str, mot_de_passe: str) -> str | None:
+        """Vérifie un mot de passe. Renvoie le cookie, ou None s'il est refusé."""
+        try:
+            _, cookie = self._envoyer(
+                self._session(service=False),
+                "POST",
+                "_session",
+                json={"name": nom, "password": mot_de_passe},
+            )
+        except ErreurCouchDB as erreur:
+            # 403 : compte verrouillé après trop d'essais, depuis la version 3.4.
+            if erreur.statut in (401, 403):
+                return None
+            raise
+        return cookie
+
+    def lire_session(self, cookie: str) -> tuple[str | None, list[str], str]:
+        """Nom et rôles du titulaire du cookie, et cookie à garder.
+
+        Le nom est None si la session a expiré. CouchDB renouvelle le cookie
+        quand la session est utilisée : le nouveau remplace alors l'ancien.
+        """
+        try:
+            reponse, nouveau = self._envoyer(
+                self._session(service=False),
+                "GET",
+                "_session",
+                headers={"Cookie": f"AuthSession={cookie}"},
+            )
+        except ErreurCouchDB as erreur:
+            if erreur.statut in (400, 401, 403):
+                return None, [], cookie
+            raise
+        contexte = reponse["userCtx"]
+        return contexte["name"], contexte["roles"], nouveau or cookie
 
     def lire(self, base: str, identifiant: str) -> Document:
         """Lit un document, `_id` et `_rev` compris."""
@@ -108,18 +155,27 @@ class ClientCouchDB:
         base: str,
         selecteur: dict[str, Any],
         *,
+        champs: list[str] | None = None,
         tri: list[dict[str, str]] | None = None,
         limite: int = 25,
         signet: str | None = None,
+        sans_index: bool = False,
     ) -> tuple[list[Document], str | None]:
-        """Requête Mango. Renvoie une page de documents et le signet de la suivante."""
+        """Requête Mango. Renvoie une page de documents et le signet de la suivante.
+
+        CouchDB signale les requêtes sans index, et l'avertissement est journalisé.
+        `sans_index` indique que le parcours de la base est voulu.
+        """
         corps: dict[str, Any] = {"selector": selecteur, "limit": limite}
+        if champs:
+            corps["fields"] = champs
         if tri:
             corps["sort"] = tri
         if signet:
             corps["bookmark"] = signet
         reponse = self._requete("POST", base, "_find", json=corps)
-        if avertissement := reponse.get("warning"):
+        avertissement = reponse.get("warning")
+        if avertissement and not sans_index:
             current_app.logger.warning("Requête Mango : %s", avertissement)
         return reponse["docs"], reponse.get("bookmark")
 

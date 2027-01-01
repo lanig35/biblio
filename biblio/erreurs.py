@@ -2,10 +2,11 @@
 
 from http import HTTPStatus
 
-from flask import Flask, current_app, render_template, request
+from flask import Flask, current_app, render_template
 from flask.typing import ResponseReturnValue
 from werkzeug.exceptions import HTTPException
 
+from .acces import ErreurAcces, est_api
 from .couchdb import ErreurCouchDB
 
 MESSAGES = {
@@ -16,11 +17,6 @@ MESSAGES = {
     405: "Cette action n'est pas possible à cette adresse.",
     500: "Une erreur est survenue. Réessayez dans un instant.",
 }
-
-
-def est_api() -> bool:
-    """Indique si la requête vise l'API."""
-    return request.path == "/api" or request.path.startswith("/api/")
 
 
 def repondre(
@@ -50,7 +46,13 @@ def erreur_couchdb(erreur: ErreurCouchDB) -> ResponseReturnValue:
     return repondre(erreur.code, erreur.message)
 
 
+def erreur_acces(erreur: ErreurAcces) -> ResponseReturnValue:
+    """Connexion absente, refusée ou sans droit."""
+    return repondre(erreur.code, erreur.message)
+
+
 def init_app(app: Flask) -> None:
     """Enregistre les gestionnaires, à la place de ceux de flask-smorest."""
     app.register_error_handler(HTTPException, erreur_http)
+    app.register_error_handler(ErreurAcces, erreur_acces)
     app.register_error_handler(ErreurCouchDB, erreur_couchdb)

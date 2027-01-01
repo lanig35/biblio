@@ -5,7 +5,7 @@ from typing import Any
 
 from flask import Flask
 
-from . import api, commandes, couchdb, erreurs, web
+from . import acces, api, commandes, couchdb, erreurs, web
 from .config import lire_environnement, verifier
 from .version import __version__
 
@@ -20,6 +20,7 @@ def create_app(config: Mapping[str, Any] | None = None) -> Flask:
     verifier(app.config)
 
     couchdb.init_app(app)
+    acces.init_app(app)
     api.init_app(app)
     erreurs.init_app(app)
     app.register_blueprint(web.bp)
