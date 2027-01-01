@@ -1,0 +1,56 @@
+"""Réponses d'erreur : JSON sous /api, page HTML ailleurs."""
+
+from http import HTTPStatus
+
+from flask import Flask, current_app, render_template, request
+from flask.typing import ResponseReturnValue
+from werkzeug.exceptions import HTTPException
+
+from .couchdb import ErreurCouchDB
+
+MESSAGES = {
+    400: "La demande est invalide.",
+    401: "Connectez-vous pour continuer.",
+    403: "Vous n'avez pas le droit de faire cette action.",
+    404: "Cette page n'existe pas.",
+    405: "Cette action n'est pas possible à cette adresse.",
+    500: "Une erreur est survenue. Réessayez dans un instant.",
+}
+
+
+def est_api() -> bool:
+    """Indique si la requête vise l'API."""
+    return request.path == "/api" or request.path.startswith("/api/")
+
+
+def repondre(
+    code: int, message: str, erreurs: dict | None = None
+) -> ResponseReturnValue:
+    """Réponse d'erreur au format attendu par l'appelant."""
+    if not est_api():
+        return render_template("erreur.html", code=code, message=message), code
+    corps = {"code": code, "status": HTTPStatus(code).phrase, "message": message}
+    if erreurs:
+        corps["errors"] = erreurs
+    return corps, code
+
+
+def erreur_http(erreur: HTTPException) -> ResponseReturnValue:
+    """Erreur HTTP, levée par Flask ou par `abort`."""
+    donnees = getattr(erreur, "data", None) or {}
+    message = donnees.get("message") or MESSAGES.get(erreur.code, erreur.description)
+    details = donnees.get("errors") or donnees.get("messages")
+    return repondre(erreur.code, message, details)
+
+
+def erreur_couchdb(erreur: ErreurCouchDB) -> ResponseReturnValue:
+    """Erreur du client CouchDB. Le détail va dans le journal, pas dans la réponse."""
+    if erreur.code >= 500:
+        current_app.logger.error("CouchDB : %s", erreur)
+    return repondre(erreur.code, erreur.message)
+
+
+def init_app(app: Flask) -> None:
+    """Enregistre les gestionnaires, à la place de ceux de flask-smorest."""
+    app.register_error_handler(HTTPException, erreur_http)
+    app.register_error_handler(ErreurCouchDB, erreur_couchdb)
