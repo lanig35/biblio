@@ -8,39 +8,39 @@ import re
 from typing import Any
 
 from .acces import ROLE, ROLE_ADMIN
-from .couchdb import ClientCouchDB, Introuvable
+from .couchdb import ClientCouchDB
 
 BASE = "_users"
 PREFIXE = "org.couchdb.user:"
 NOM_VALIDE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
-LONGUEUR_MINIMALE = 8
 
 
 class CompteInvalide(ValueError):
     """Nom ou mot de passe inutilisable."""
 
 
-def existe(client: ClientCouchDB, nom: str) -> bool:
-    """Indique si `_users` contient ce compte."""
-    try:
-        client.lire(BASE, PREFIXE + nom)
-    except Introuvable:
-        return False
-    return True
-
-
-def creer(
-    client: ClientCouchDB, nom: str, mot_de_passe: str, *, admin: bool = False
-) -> None:
-    """Crée un compte CouchDB qui a accès à Biblio."""
+def verifier_nom(nom: str) -> None:
+    """Contrôle le nom d'un compte à créer."""
     if not NOM_VALIDE.fullmatch(nom):
         raise CompteInvalide(
             "Le nom commence par une lettre ou un chiffre, et ne contient que "
             "des lettres sans accent, des chiffres, et les signes . _ -"
         )
-    if len(mot_de_passe) < LONGUEUR_MINIMALE:
+
+
+def creer(
+    client: ClientCouchDB,
+    nom: str,
+    mot_de_passe: str,
+    *,
+    admin: bool = False,
+    longueur_minimale: int,
+) -> None:
+    """Crée un compte CouchDB qui a accès à Biblio."""
+    verifier_nom(nom)
+    if len(mot_de_passe) < longueur_minimale:
         raise CompteInvalide(
-            f"Le mot de passe doit avoir au moins {LONGUEUR_MINIMALE} caractères."
+            f"Le mot de passe doit avoir au moins {longueur_minimale} caractères."
         )
     document = {
         "_id": PREFIXE + nom,
@@ -54,31 +54,37 @@ def creer(
 
 def _changer_roles(
     client: ClientCouchDB, nom: str, *, ajouter: set[str], retirer: set[str]
-) -> bool:
-    """Modifie les rôles d'un compte. Renvoie False si rien ne change."""
+) -> tuple[bool, list[str]]:
+    """Modifie les rôles d'un compte. Renvoie s'ils ont changé, et les rôles."""
     document = client.lire(BASE, PREFIXE + nom)
     actuels = document["roles"]
     roles = [role for role in actuels if role not in retirer]
     roles += sorted(ajouter - set(roles))
     if roles == actuels:
-        return False
+        return False, roles
     client.ecrire(BASE, {**document, "roles": roles})
-    return True
+    return True, roles
 
 
-def ouvrir_acces(client: ClientCouchDB, nom: str, *, admin: bool = False) -> bool:
-    """Donne l'accès à un compte existant, sans toucher à son mot de passe."""
+def ouvrir_acces(
+    client: ClientCouchDB, nom: str, *, admin: bool = False
+) -> tuple[bool, bool]:
+    """Donne l'accès à un compte existant, sans toucher à son mot de passe.
+
+    Renvoie si l'accès a changé, et si le compte est administrateur.
+    """
     voulus = {ROLE, ROLE_ADMIN} if admin else {ROLE}
-    return _changer_roles(client, nom, ajouter=voulus, retirer=set())
+    change, roles = _changer_roles(client, nom, ajouter=voulus, retirer=set())
+    return change, ROLE_ADMIN in roles
 
 
 def retirer_acces(client: ClientCouchDB, nom: str) -> bool:
     """Retire l'accès à Biblio. Le compte CouchDB est conservé."""
-    return _changer_roles(client, nom, ajouter=set(), retirer={ROLE, ROLE_ADMIN})
+    return _changer_roles(client, nom, ajouter=set(), retirer={ROLE, ROLE_ADMIN})[0]
 
 
-def lister(client: ClientCouchDB) -> list[dict[str, Any]]:
-    """Comptes ayant accès à Biblio, triés par nom."""
+def lister(client: ClientCouchDB) -> list[tuple[str, bool]]:
+    """Comptes ayant accès à Biblio, triés par nom, et s'ils sont administrateurs."""
     # La base est petite et partagée : la parcourir vaut mieux qu'y créer un index.
     selecteur = {
         "_id": {"$gt": PREFIXE},
@@ -97,4 +103,8 @@ def lister(client: ClientCouchDB) -> list[dict[str, Any]]:
         )
         comptes += page
         if len(page) < 100:
-            return sorted(comptes, key=lambda compte: compte["name"].lower())
+            break
+    return sorted(
+        ((compte["name"], ROLE_ADMIN in compte["roles"]) for compte in comptes),
+        key=lambda compte: compte[0].lower(),
+    )

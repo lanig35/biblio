@@ -6,12 +6,14 @@ ne sont pas définies. Des comptes `test_biblio_...` sont créés puis supprimé
 
 import os
 import uuid
+from urllib.parse import urlsplit
 
 import pytest
 import requests
 from flask import current_app
 
 from biblio import comptes, create_app, schema
+from biblio.config import Configuration
 from biblio.couchdb import Conflit, Introuvable
 
 REGLAGES = {
@@ -22,6 +24,19 @@ REGLAGES = {
 pytestmark = pytest.mark.skipif(
     not all(REGLAGES.values()), reason="aucun CouchDB de test configuré"
 )
+
+
+def environnement(base):
+    """Variables de Biblio pour la base temporaire."""
+    url = urlsplit(REGLAGES["COUCHDB_URL"])
+    return {
+        "BIBLIO_SERVEUR_CLE_SECRETE": "test",
+        "BIBLIO_COUCHDB_URL": f"{url.scheme}://{url.hostname}",
+        "BIBLIO_COUCHDB_PORT": str(url.port or (443 if url.scheme == "https" else 80)),
+        "BIBLIO_COUCHDB_UTILISATEUR": REGLAGES["COUCHDB_USER"],
+        "BIBLIO_COUCHDB_MOT_DE_PASSE": REGLAGES["COUCHDB_PASSWORD"],
+        "BIBLIO_COUCHDB_BASE": base,
+    }
 
 
 @pytest.fixture
@@ -37,17 +52,25 @@ def base():
 
 
 @pytest.fixture
-def client(base):
+def client(base, tmp_path):
     """Client relié à la base temporaire, initialisée."""
-    app = create_app({**REGLAGES, "SECRET_KEY": "test", "COUCHDB_DB": base})
+    app = create_app(Configuration(environnement(base), tmp_path / "config.ini"))
     with app.app_context():
         couchdb = app.extensions["couchdb"]
-        assert len(schema.initialiser(couchdb, base)) == 1 + len(schema.INDEX)
+        elements = schema.initialiser(couchdb, base)
+        assert len(elements) == 1 + len(schema.INDEX)
+        assert all(cree for _, _, cree in elements)
         yield couchdb
 
 
 def test_initialisation_repetee(client, base):
-    assert schema.initialiser(client, base) == []
+    assert not any(cree for _, _, cree in schema.initialiser(client, base))
+
+
+def test_controle_de_la_base(client, base):
+    assert "_admin" in client.roles_service()
+    assert client.version()
+    assert client.noms_index(base) >= set(schema.INDEX)
 
 
 def test_base_fermee_aux_anonymes(client, base):
@@ -104,7 +127,7 @@ def test_acces_a_un_compte_partage(client, nom):
         },
     )
     assert comptes.ouvrir_acces(client, nom, admin=True)
-    assert nom in [compte["name"] for compte in comptes.lister(client)]
+    assert (nom, True) in comptes.lister(client)
 
     # Le mot de passe fonctionne toujours, et les rôles sont visibles.
     assert client.ouvrir_session(nom, "mauvais") is None
@@ -125,7 +148,7 @@ def test_session_invalide(client):
 
 
 def test_connexion_complete(client, nom):
-    comptes.creer(client, nom, "mot-de-passe-test")
+    comptes.creer(client, nom, "mot-de-passe-test", longueur_minimale=8)
     navigateur = current_app.test_client()
     corps = {"identifiant": nom, "mot_de_passe": "mot-de-passe-test"}
     assert navigateur.post("/api/v1/session", json=corps).status_code == 201

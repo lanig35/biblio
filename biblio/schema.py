@@ -9,23 +9,23 @@ INDEX = {
 }
 
 
-def initialiser(client: ClientCouchDB, base: str) -> list[str]:
-    """Crée ce qui manque et renvoie la liste de ce qui a été créé.
+def initialiser(client: ClientCouchDB, base: str) -> list[tuple[str, str, bool]]:
+    """Crée ce qui manque. Renvoie le type, le nom, et si l'élément a été créé.
 
     Peut être relancée sans risque : les documents existants ne sont pas touchés.
     """
-    crees = []
-    if base not in client.bases():
+    absente = base not in client.bases()
+    if absente:
         client.creer_base(base)
-        crees.append(f"base {base}")
     # CouchDB ne protège pas les documents privés : la base doit rester fermée.
     client.fermer_base(base)
-    crees += [
-        f"index {nom}"
-        for nom, champs in INDEX.items()
-        if client.creer_index(base, nom, champs)
+    return [
+        ("base", base, absente),
+        *(
+            ("index", nom, client.creer_index(base, nom, champs))
+            for nom, champs in INDEX.items()
+        ),
     ]
-    return crees
 
 
 def verifier(client: ClientCouchDB, base: str) -> None:

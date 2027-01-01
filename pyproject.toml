@@ -11,16 +11,18 @@ dynamic = ["version"]
 dependencies = [
     "flask>=3.1,<4",
     "flask-smorest>=0.47,<0.48",
-    "python-dotenv>=1.0",
     "requests>=2.32",
 ]
+
+[project.scripts]
+biblio = "biblio.cli:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "responses>=0.25", "ruff>=0.12"]
 serveur = ["gunicorn>=23"]
 
 [tool.setuptools]
-packages = ["biblio", "biblio.api", "biblio.web"]
+packages = ["biblio", "biblio.api", "biblio.cli", "biblio.web"]
 
 [tool.setuptools.dynamic]
 version = { attr = "biblio.version.__version__" }

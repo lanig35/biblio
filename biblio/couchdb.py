@@ -3,12 +3,12 @@
 import threading
 from http.cookiejar import DefaultCookiePolicy
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import requests
 from flask import Flask, current_app
 
-DELAI = 10
+from .config import Configuration
 
 Document = dict[str, Any]
 
@@ -32,7 +32,9 @@ class BaseAbsente(ErreurCouchDB):
     """La base de l'application n'a pas été créée."""
 
     code = 503
-    message = "La base de données n'est pas initialisée : lancez « flask init-db »."
+    message = (
+        "La base de données n'est pas initialisée : lancez « biblio admin init-db »."
+    )
 
 
 class Introuvable(ErreurCouchDB):
@@ -55,9 +57,12 @@ class ClientCouchDB:
     `requests.Session` n'est pas garantie entre threads : chaque thread a la sienne.
     """
 
-    def __init__(self, url: str, utilisateur: str, mot_de_passe: str) -> None:
-        self._url = url.rstrip("/")
+    def __init__(
+        self, url: str, utilisateur: str, mot_de_passe: str, delai: int = 10
+    ) -> None:
+        self.url = url.rstrip("/")
         self._auth = (utilisateur, mot_de_passe)
+        self._delai = delai
         self._local = threading.local()
 
     def _session(self, service: bool = True) -> requests.Session:
@@ -78,9 +83,9 @@ class ClientCouchDB:
         self, session: requests.Session, methode: str, *chemin: str, **options: Any
     ) -> tuple[Any, str | None]:
         """Envoie une requête. Renvoie le JSON et le cookie AuthSession éventuel."""
-        url = "/".join([self._url, *(quote(partie, safe="") for partie in chemin)])
+        url = "/".join([self.url, *(quote(partie, safe="") for partie in chemin)])
         try:
-            reponse = session.request(methode, url, timeout=DELAI, **options)
+            reponse = session.request(methode, url, timeout=self._delai, **options)
             reponse.raise_for_status()
             return reponse.json(), reponse.cookies.get("AuthSession")
         except (requests.ConnectionError, requests.Timeout) as erreur:
@@ -179,6 +184,14 @@ class ClientCouchDB:
             current_app.logger.warning("Requête Mango : %s", avertissement)
         return reponse["docs"], reponse.get("bookmark")
 
+    def version(self) -> str:
+        """Version du serveur."""
+        return self._requete("GET")["version"]
+
+    def roles_service(self) -> list[str]:
+        """Rôles du compte de service."""
+        return self._requete("GET", "_session")["userCtx"]["roles"]
+
     def bases(self) -> list[str]:
         """Noms des bases du serveur."""
         return self._requete("GET", "_all_dbs")
@@ -198,6 +211,12 @@ class ClientCouchDB:
             "PUT", base, "_security", json={"admins": acces, "members": acces}
         )
 
+    def noms_index(self, base: str) -> set[str]:
+        """Noms des index Mango de la base."""
+        return {
+            index["name"] for index in self._requete("GET", base, "_index")["indexes"]
+        }
+
     def creer_index(self, base: str, nom: str, champs: list[str]) -> bool:
         """Crée un index Mango. Renvoie False s'il existait déjà."""
         reponse = self._requete(
@@ -209,13 +228,27 @@ class ClientCouchDB:
         return reponse["result"] == "created"
 
 
-def init_app(app: Flask) -> None:
-    """Attache le client à l'application, sans contacter CouchDB."""
-    app.extensions["couchdb"] = ClientCouchDB(
-        app.config["COUCHDB_URL"],
-        app.config["COUCHDB_USER"],
-        app.config["COUCHDB_PASSWORD"],
+def adresse(url: str, port: int) -> str:
+    """Adresse complète, avec le port après le nom du serveur."""
+    parties = urlsplit(url)
+    return parties._replace(netloc=f"{parties.netloc}:{port}").geturl().rstrip("/")
+
+
+def depuis_configuration(configuration: Configuration) -> ClientCouchDB:
+    """Crée le client du compte de service, sans contacter CouchDB."""
+    valeur = configuration.valeur
+    return ClientCouchDB(
+        adresse(valeur("couchdb.url"), valeur("couchdb.port")),
+        valeur("couchdb.utilisateur"),
+        valeur("couchdb.mot_de_passe"),
+        valeur("couchdb.delai"),
     )
+
+
+def init_app(app: Flask) -> None:
+    """Attache le client à l'application."""
+    configuration = app.extensions["configuration"]
+    app.extensions["couchdb"] = depuis_configuration(configuration)
 
 
 def client() -> ClientCouchDB:
