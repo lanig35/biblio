@@ -11,6 +11,7 @@ dynamic = ["version"]
 dependencies = [
     "flask>=3.1,<4",
     "flask-smorest>=0.47,<0.48",
+    "pillow>=11",
     "requests>=2.32",
 ]
 

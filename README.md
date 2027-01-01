@@ -2,7 +2,7 @@
 
 Catalogue partagé de livres, BD, CD et DVD. Application Flask, données dans CouchDB.
 
-Version actuelle : connexion et déconnexion, gestion des accès, API documentée.
+Version actuelle : connexion, profil, gestion des accès, configuration, API documentée.
 
 ## Installation
 

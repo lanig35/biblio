@@ -4,6 +4,7 @@ Ignorés si TEST_COUCHDB_URL, TEST_COUCHDB_USER et TEST_COUCHDB_PASSWORD
 ne sont pas définies. Des comptes `test_biblio_...` sont créés puis supprimés.
 """
 
+import io
 import os
 import uuid
 from urllib.parse import urlsplit
@@ -11,6 +12,7 @@ from urllib.parse import urlsplit
 import pytest
 import requests
 from flask import current_app
+from PIL import Image
 
 from biblio import comptes, create_app, schema
 from biblio.config import Configuration
@@ -155,3 +157,36 @@ def test_connexion_complete(client, nom):
     attendu = {"identifiant": nom, "administrateur": False}
     assert navigateur.get("/api/v1/session").json == attendu
     assert navigateur.get("/").status_code == 200
+
+
+def test_profil_complet(client, nom):
+    """Photo, nom et mot de passe, sans rien perdre de ce que gèrent les autres."""
+    comptes.creer(client, nom, "mot-de-passe-test", longueur_minimale=8)
+    document = client.lire(comptes.BASE, comptes.PREFIXE + nom)
+    client.ecrire(comptes.BASE, {**document, "autre_champ": {"a": 1}})
+    navigateur = current_app.test_client()
+    corps = {"identifiant": nom, "mot_de_passe": "mot-de-passe-test"}
+    assert navigateur.post("/api/v1/session", json=corps).status_code == 201
+
+    image = io.BytesIO()
+    Image.new("RGB", (400, 300), "red").save(image, "PNG")
+    reponse = navigateur.put("/api/v1/profil/avatar", data=image.getvalue())
+    assert reponse.json["photo"] is True
+
+    corps = {"nom": "Élodie Test", "mail": "", "_rev": reponse.json["_rev"]}
+    assert navigateur.put("/api/v1/profil", json=corps).status_code == 200
+    assert navigateur.put("/api/v1/profil", json=corps).status_code == 409
+
+    corps = {"actuel": "mot-de-passe-test", "nouveau": "autre-mot-de-passe"}
+    reponse = navigateur.put("/api/v1/profil/mot-de-passe", json=corps)
+    assert reponse.status_code == 204, reponse.text
+    profil = navigateur.get("/api/v1/profil").json
+    assert (profil["nom"], profil["photo"]) == ("Élodie Test", True)
+    assert navigateur.get(profil["avatar"]).mimetype == "image/webp"
+    assert client.ouvrir_session(nom, "mot-de-passe-test") is None
+    document = client.lire(comptes.BASE, comptes.PREFIXE + nom)
+    assert document["autre_champ"] == {"a": 1}
+
+    profil = navigateur.delete("/api/v1/profil/avatar").json
+    assert profil["photo"] is False
+    assert navigateur.get(profil["avatar"]).mimetype == "image/svg+xml"

@@ -4,6 +4,7 @@ Tout demande une connexion, sauf les adresses de `PUBLIQUES`.
 """
 
 import secrets
+import time
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
@@ -21,6 +22,7 @@ from flask import (
 from flask.typing import ResponseReturnValue
 
 from .couchdb import client
+from .reglages import reglage
 
 ROLE = "biblio"
 ROLE_ADMIN = "biblio_admin"
@@ -34,6 +36,9 @@ PUBLIQUES = {
     "session.Session": {"POST", "DELETE"},
 }
 PAGE_SWAGGER = "api-docs.openapi_swagger_ui"
+# Seules ces routes acceptent un envoi de plus de 1 Mo.
+PHOTOS = {"web.changer_photo", "profil.Photo"}
+MEGAOCTET = 1_000_000
 SANS_EFFET = {"GET", "HEAD", "OPTIONS"}
 
 
@@ -98,6 +103,22 @@ def connecter(nom: str, mot_de_passe: str) -> Utilisateur:
     session["couchdb"] = cookie
     g.utilisateur = utilisateur
     return utilisateur
+
+
+def rouvrir(mot_de_passe: str) -> None:
+    """Garde la personne connectée après un changement de mot de passe.
+
+    Ce changement périme le cookie de CouchDB. CouchDB garde les comptes en mémoire
+    et peut mettre un instant à connaître le nouveau mot de passe.
+    """
+    nom = g.utilisateur.nom
+    for essai in range(5):
+        if essai:
+            time.sleep(0.2)
+        if cookie := client().ouvrir_session(nom, mot_de_passe):
+            session["couchdb"] = cookie
+            return
+    raise ErreurAcces
 
 
 def deconnecter() -> None:
@@ -166,6 +187,11 @@ def _verifier_origine() -> None:
 def controler() -> ResponseReturnValue | None:
     """Avant chaque requête : vérifie son origine, puis la connexion."""
     g.utilisateur = None
+    limite = 1
+    if request.endpoint in PHOTOS:
+        # Large, pour répondre par un message clair aux photos un peu trop lourdes.
+        limite += 4 * reglage("comptes.taille_photo")
+    request.max_content_length = limite * MEGAOCTET
     if request.endpoint is None:  # adresse inconnue : 404
         return None
     _verifier_origine()
@@ -183,7 +209,7 @@ def controler() -> ResponseReturnValue | None:
 def sans_cache(reponse: Response) -> Response:
     """Empêche de revoir une page avec « Précédent » après la déconnexion."""
     if request.endpoint != "static":
-        reponse.headers["Cache-Control"] = "no-store"
+        reponse.headers.setdefault("Cache-Control", "no-store")
     return reponse
 
 
