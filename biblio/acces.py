@@ -3,6 +3,7 @@
 Tout demande une connexion, sauf les adresses de `PUBLIQUES`.
 """
 
+import logging
 import secrets
 import time
 from dataclasses import dataclass
@@ -11,7 +12,6 @@ from urllib.parse import urlsplit
 from flask import (
     Flask,
     Response,
-    current_app,
     flash,
     g,
     redirect,
@@ -22,6 +22,7 @@ from flask import (
 from flask.typing import ResponseReturnValue
 
 from .couchdb import client
+from .journal import evenement
 from .reglages import reglage
 
 ROLE = "biblio"
@@ -93,15 +94,24 @@ def connecter(nom: str, mot_de_passe: str) -> Utilisateur:
     cookie = client().ouvrir_session(nom, mot_de_passe) if nom and mot_de_passe else ""
     if not cookie:
         # Le nom n'est pas journalisé : on y tape parfois son mot de passe.
-        current_app.logger.warning("Connexion refusée depuis %s", request.remote_addr)
+        evenement("connexion.refusee", "Connexion refusée", logging.WARNING)
         raise IdentifiantsInvalides
     nom_reel, roles, cookie = client().lire_session(cookie)
     utilisateur = _utilisateur(nom_reel, roles)
     if utilisateur is None:
+        evenement(
+            "connexion.sans_acces",
+            "Connexion d'un compte sans accès à Biblio",
+            logging.WARNING,
+            compte=nom_reel,
+        )
         raise SansAcces
     session.clear()
     session["couchdb"] = cookie
+    # Sert au journal quand CouchDB ne reconnaît plus le cookie.
+    session["nom"] = utilisateur.nom
     g.utilisateur = utilisateur
+    evenement("connexion.reussie", "Connexion")
     return utilisateur
 
 
@@ -123,6 +133,8 @@ def rouvrir(mot_de_passe: str) -> None:
 
 def deconnecter() -> None:
     """Ferme la session."""
+    if "couchdb" in session:
+        evenement("connexion.fermee", "Déconnexion", compte=session.get("nom"))
     session.clear()
     g.utilisateur = None
 
@@ -135,6 +147,11 @@ def _reconnaitre() -> Utilisateur | None:
     nom, roles, nouveau = client().lire_session(cookie)
     utilisateur = _utilisateur(nom, roles)
     if utilisateur is None:
+        evenement(
+            "connexion.expiree",
+            "Session expirée" if nom is None else "Session fermée : accès retiré",
+            compte=nom or session.get("nom"),
+        )
         session.clear()
         if not est_api():
             flash("Votre connexion a expiré. Reconnectez-vous.", "info")
@@ -166,6 +183,10 @@ def jeton_csrf() -> str:
     return session.setdefault("jeton", secrets.token_urlsafe(32))
 
 
+def _signaler(raison: str) -> None:
+    evenement("requete.suspecte", "Requête refusée", logging.WARNING, raison=raison)
+
+
 def _verifier_origine() -> None:
     """Refuse les envois faits depuis un autre site ou une autre application.
 
@@ -176,11 +197,13 @@ def _verifier_origine() -> None:
         return
     origine = request.headers.get("Origin")
     if origine is not None and urlsplit(origine).netloc != request.host:
+        _signaler("origine")
         raise RequeteSuspecte
     if not est_api():
         attendu = session.get("jeton", "")
         recu = request.form.get("jeton", "")
         if not attendu or not secrets.compare_digest(recu.encode(), attendu.encode()):
+            _signaler("jeton")
             raise RequeteSuspecte
 
 

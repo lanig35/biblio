@@ -36,7 +36,7 @@ def ajouter(commandes: argparse._SubParsersAction) -> None:
         help="vérifier l'accès à CouchDB et la base",
         description="Ne modifie rien. Renvoie 1 si un contrôle échoue.",
     )
-    check.set_defaults(executer=controler)
+    check.set_defaults(executer=controler, lecture=True)
     ajouter_options(check, CHECK)
 
 

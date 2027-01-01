@@ -62,7 +62,7 @@ def test_connexion_web(navigateur, serveur, formulaire):
     # Le compte de service ne doit pas servir à vérifier le mot de passe.
     assert "Authorization" not in requete.headers
     with navigateur.session_transaction() as session:
-        assert dict(session) == {"couchdb": "abc"}
+        assert dict(session) == {"couchdb": "abc", "nom": "alice"}
 
 
 @pytest.mark.parametrize("statut", [401, 403])

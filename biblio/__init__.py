@@ -1,5 +1,6 @@
 """Biblio : catalogue partagé de livres, BD, CD, disques et DVD."""
 
+import logging
 from typing import TYPE_CHECKING
 
 from .version import __version__
@@ -17,10 +18,11 @@ def create_app(configuration: "Configuration | None" = None) -> "Flask":
     # Imports faits ici pour que la commande « biblio » démarre sans charger Flask.
     from flask import Flask
 
-    from . import acces, api, couchdb, erreurs, web
+    from . import acces, api, couchdb, erreurs, journal, web
     from .config import Configuration
 
     configuration = configuration or Configuration()
+    journal.configurer(configuration, journal.contexte_requete, console=True)
     configuration.verifier()
     configuration.creer_cle_secrete()
     valeur = configuration.valeur
@@ -36,13 +38,18 @@ def create_app(configuration: "Configuration | None" = None) -> "Flask":
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=valeur("serveur.https"),
     )
-    app.logger.setLevel(valeur("general.niveau_journal").upper())
     for message in configuration.avertissements():
-        app.logger.warning("Configuration : %s", message)
+        journal.evenement(
+            "configuration.douteuse",
+            "Configuration à vérifier",
+            logging.WARNING,
+            detail=message,
+        )
 
     couchdb.init_app(app)
     acces.init_app(app)
     api.init_app(app)
     erreurs.init_app(app)
     app.register_blueprint(web.bp)
+    journal.evenement("application.demarree", "Biblio démarre", version=__version__)
     return app

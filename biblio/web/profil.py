@@ -1,11 +1,14 @@
 """Page « Mon profil »."""
 
-from flask import current_app, flash, g, redirect, render_template, request, url_for
+import logging
+
+from flask import flash, g, redirect, render_template, request, url_for
 from flask.typing import ResponseReturnValue
 
 from .. import acces, profils
 from ..api.profil import adresse_avatar
 from ..couchdb import Conflit
+from ..journal import evenement
 from ..reglages import reglage
 from ..saisie import SaisieInvalide, controler
 from . import bp
@@ -95,7 +98,11 @@ def changer_mot_de_passe() -> ResponseReturnValue:
         acces.rouvrir(nouveau)
     except acces.ErreurAcces:
         # Le changement est fait : il ne faut pas laisser croire le contraire.
-        current_app.logger.warning("Session non rouverte après un changement")
+        evenement(
+            "connexion.non_rouverte",
+            "Session non rouverte après un changement de mot de passe",
+            logging.WARNING,
+        )
         acces.deconnecter()
         flash("Votre mot de passe est changé. Reconnectez-vous.", "success")
         return redirect(url_for("web.connexion"), 303)

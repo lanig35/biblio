@@ -1,5 +1,6 @@
 """Client de l'API HTTP de CouchDB."""
 
+import logging
 import threading
 from http.cookiejar import DefaultCookiePolicy
 from typing import Any
@@ -9,6 +10,7 @@ import requests
 from flask import Flask, current_app
 
 from .config import Configuration
+from .journal import evenement
 
 Document = dict[str, Any]
 
@@ -218,7 +220,13 @@ class ClientCouchDB:
         reponse = self._requete("POST", base, "_find", json=corps)
         avertissement = reponse.get("warning")
         if avertissement and not sans_index:
-            current_app.logger.warning("Requête Mango : %s", avertissement)
+            evenement(
+                "couchdb.sans_index",
+                "Requête Mango sans index",
+                logging.WARNING,
+                base=base,
+                detail=avertissement,
+            )
         return reponse["docs"], reponse.get("bookmark")
 
     def version(self) -> str:

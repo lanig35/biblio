@@ -14,6 +14,7 @@ from flask.typing import ResponseReturnValue
 
 from .. import acces, schema
 from ..couchdb import Injoignable, client
+from ..erreurs import signaler_couchdb
 
 bp = Blueprint("web", __name__)
 
@@ -55,7 +56,7 @@ def connexion() -> ResponseReturnValue:
     except acces.ErreurAcces as erreur:
         code, message = erreur.code, erreur.message
     except Injoignable as erreur:
-        current_app.logger.error("CouchDB : %s", erreur)
+        signaler_couchdb(erreur)
         code = erreur.code
         message = (
             "Vos identifiants ne sont pas en cause. Réessayez dans quelques minutes."

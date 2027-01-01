@@ -43,11 +43,11 @@ def ajouter(commandes: argparse._SubParsersAction) -> None:
     show.add_argument(
         "famille", nargs="?", choices=FAMILLES, help="n'afficher qu'une famille"
     )
-    show.set_defaults(executer=montrer)
+    show.set_defaults(executer=montrer, lecture=True)
 
     get = actions.add_parser("get", help="afficher un paramètre")
     get.add_argument("cle", metavar="FAMILLE.NOM")
-    get.set_defaults(executer=lire)
+    get.set_defaults(executer=lire, lecture=True)
 
     set_ = actions.add_parser(
         "set",

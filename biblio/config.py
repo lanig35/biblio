@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from .journal import evenement
+
 Valeur = str | int | bool
 
 MASQUE = "********"
@@ -41,6 +43,18 @@ def _verifier_url(texte: str) -> None:
         raise ValueError("l'adresse ne doit contenir ni compte ni mot de passe")
     if url.port:
         raise ValueError("l'adresse ne doit pas contenir le port, réglé à part")
+
+
+def _verifier_fichier(texte: str) -> None:
+    """Chemin complet : Biblio et la CLI ne partent pas du même dossier."""
+    if not Path(texte).is_absolute():
+        raise ValueError("un chemin complet est attendu, par exemple /var/log/…")
+
+
+def _verifier_hote(texte: str) -> None:
+    """Nom ou adresse IP seuls."""
+    if set(texte) & set("/@ "):
+        raise ValueError("un nom de machine ou une adresse IP est attendu")
 
 
 @dataclass(frozen=True)
@@ -99,11 +113,41 @@ PARAMETRES = {
     parametre.cle: parametre
     for parametre in (
         Parametre(
-            "general",
-            "niveau_journal",
-            "Messages gardés dans le journal",
-            "warning",
+            "journal",
+            "niveau",
+            "Gravité minimale des événements gardés",
+            "info",
             choix=("debug", "info", "warning", "error"),
+        ),
+        Parametre(
+            "journal", "journald", "Écrire dans journald, s'il est présent", True, bool
+        ),
+        Parametre(
+            "journal",
+            "fichier",
+            "Fichier où écrire aussi les événements",
+            controle=_verifier_fichier,
+        ),
+        Parametre(
+            "journal",
+            "format",
+            "Format du fichier",
+            "texte",
+            choix=("texte", "json"),
+        ),
+        Parametre(
+            "journal",
+            "rsyslog_adresse",
+            "Machine rsyslog où envoyer aussi les événements",
+            controle=_verifier_hote,
+        ),
+        Parametre("journal", "rsyslog_port", "Port de rsyslog", 514, int, 1, 65535),
+        Parametre(
+            "journal",
+            "rsyslog_protocole",
+            "Protocole vers rsyslog",
+            "udp",
+            choix=("udp", "tcp"),
         ),
         Parametre("serveur", "adresse", "Adresse d'écoute de Biblio", "127.0.0.1"),
         Parametre("serveur", "port", "Port d'écoute de Biblio", 8770, int, 1, 65535),
@@ -328,6 +372,8 @@ class Configuration:
             if not analyseur.has_section(param.famille):
                 analyseur.add_section(param.famille)
             analyseur.set(param.famille, param.nom, en_texte(valeur))
+        # Le nom seulement : la valeur peut être un secret.
+        evenement("configuration.modifiee", "Paramètre enregistré", parametre=cle)
 
     def retirer(self, cle: str) -> bool:
         """Enlève une valeur du fichier. Renvoie False si elle n'y était pas."""
@@ -339,6 +385,7 @@ class Configuration:
             analyseur.remove_option(famille, nom)
             if not analyseur.options(famille):
                 analyseur.remove_section(famille)
+        evenement("configuration.modifiee", "Paramètre retiré", parametre=cle)
         return True
 
     def creer_cle_secrete(self) -> None:
