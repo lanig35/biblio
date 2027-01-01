@@ -4,6 +4,7 @@
      bd     #c9e8da  bg-success-subtle
      cd     #fbddc8  bg-warning-subtle
      dvd    #f3d0de  bg-danger-subtle
+     disque #f5e8b0  bg-info-subtle
    La couleur ne suffit jamais : toujours écrire aussi le nom du support. */
 @font-face {
   font-family: "Schibsted Grotesk";
@@ -44,9 +45,9 @@
   --bs-primary-bg-subtle: #d5daf6;
   --bs-primary-border-subtle: #b3bbe8;
   --bs-primary-text-emphasis: #333b70;
-  --bs-info-bg-subtle: #d5daf6;
-  --bs-info-border-subtle: #b3bbe8;
-  --bs-info-text-emphasis: #333b70;
+  --bs-info-bg-subtle: #f5e8b0;
+  --bs-info-border-subtle: #dcc56b;
+  --bs-info-text-emphasis: #574510;
   --bs-success-bg-subtle: #c9e8da;
   --bs-success-border-subtle: #9fd0ba;
   --bs-success-text-emphasis: #1f4d3a;
@@ -106,4 +107,31 @@
 .form-control:focus {
   border-color: #4a5492;
   box-shadow: 0 0 0 .25rem rgba(74, 84, 146, .25);
+}
+.btn-danger {
+  --bs-btn-bg: #a13460;
+  --bs-btn-border-color: #a13460;
+  --bs-btn-hover-bg: #8a2a51;
+  --bs-btn-hover-border-color: #8a2a51;
+  --bs-btn-active-bg: #742744;
+  --bs-btn-active-border-color: #742744;
+  --bs-btn-focus-shadow-rgb: 161, 52, 96;
+}
+.pagination {
+  --bs-pagination-active-bg: #4a5492;
+  --bs-pagination-active-border-color: #4a5492;
+  --bs-pagination-focus-box-shadow: 0 0 0 .25rem rgba(74, 84, 146, .25);
+}
+.form-select,
+.form-check-input {
+  border-color: #838cc0;
+}
+.form-select:focus,
+.form-check-input:focus {
+  border-color: #4a5492;
+  box-shadow: 0 0 0 .25rem rgba(74, 84, 146, .25);
+}
+.form-check-input:checked {
+  background-color: #4a5492;
+  border-color: #4a5492;
 }
