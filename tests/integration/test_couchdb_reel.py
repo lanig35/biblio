@@ -6,12 +6,14 @@ ne sont pas définies. Des comptes `test_biblio_...` sont créés puis supprimé
 
 import os
 import uuid
+from urllib.parse import urlsplit
 
 import pytest
 import requests
 from flask import current_app
 
 from biblio import comptes, create_app, schema
+from biblio.config import Configuration
 from biblio.couchdb import Conflit, Introuvable
 
 REGLAGES = {
@@ -22,6 +24,19 @@ REGLAGES = {
 pytestmark = pytest.mark.skipif(
     not all(REGLAGES.values()), reason="aucun CouchDB de test configuré"
 )
+
+
+def environnement(base):
+    """Variables de Biblio pour la base temporaire."""
+    url = urlsplit(REGLAGES["COUCHDB_URL"])
+    return {
+        "BIBLIO_SERVEUR_CLE_SECRETE": "test",
+        "BIBLIO_COUCHDB_URL": f"{url.scheme}://{url.hostname}",
+        "BIBLIO_COUCHDB_PORT": str(url.port or (443 if url.scheme == "https" else 80)),
+        "BIBLIO_COUCHDB_UTILISATEUR": REGLAGES["COUCHDB_USER"],
+        "BIBLIO_COUCHDB_MOT_DE_PASSE": REGLAGES["COUCHDB_PASSWORD"],
+        "BIBLIO_COUCHDB_BASE": base,
+    }
 
 
 @pytest.fixture
@@ -37,9 +52,9 @@ def base():
 
 
 @pytest.fixture
-def client(base):
+def client(base, tmp_path):
     """Client relié à la base temporaire, initialisée."""
-    app = create_app({**REGLAGES, "SECRET_KEY": "test", "COUCHDB_DB": base})
+    app = create_app(Configuration(environnement(base), tmp_path / "config.ini"))
     with app.app_context():
         couchdb = app.extensions["couchdb"]
         assert len(schema.initialiser(couchdb, base)) == 1 + len(schema.INDEX)

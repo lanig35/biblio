@@ -14,23 +14,66 @@ cd biblio
 python3 -m venv .venv
 . .venv/bin/activate
 pip install -e ".[dev]"
-cp .env.example .env
-chmod 600 .env
 ```
 
-Compléter ensuite `.env`. Le compte `COUCHDB_USER` doit être administrateur CouchDB :
-par défaut, les autres comptes n'ont pas accès à la base `_users`.
+## Configuration
 
-En HTTP, le mot de passe de ce compte circule en clair entre Biblio et CouchDB :
-à réserver à un réseau local de confiance.
+Chaque paramètre est cherché dans une variable d'environnement, puis dans
+`~/.config/biblio/config.ini`, puis dans les valeurs par défaut.
+
+```bash
+biblio config set couchdb.url http://192.168.1.16
+biblio config set couchdb.utilisateur admin
+biblio config set couchdb.mot_de_passe   # demandé au clavier
+biblio config show
+```
+
+Le compte `couchdb.utilisateur` doit être administrateur CouchDB : par défaut, les autres
+comptes n'ont pas accès à la base `_users`. En HTTP, son mot de passe circule en clair
+entre Biblio et CouchDB : à réserver à un réseau local de confiance.
+
+| Commande | Effet |
+|---|---|
+| `biblio config show [FAMILLE]` | Affiche les paramètres et leur source |
+| `biblio config get FAMILLE.NOM` | Affiche un paramètre |
+| `biblio config set FAMILLE.NOM [VALEUR]` | Enregistre un paramètre dans le fichier |
+| `biblio config unset FAMILLE.NOM` | Revient à la valeur par défaut |
+
+Ces commandes agissent sur le fichier de la machine où elles sont lancées. Les secrets
+sont masqués. Une modification faite par la commande efface les commentaires du fichier.
+
+- Variable d'environnement : `BIBLIO_COUCHDB_PORT` pour `couchdb.port`, et ainsi de suite.
+- `BIBLIO_CONFIG` désigne un autre fichier.
+
+### Formats de sortie
+
+| Option | Usage |
+|---|---|
+| `--format text` | Pour lire (par défaut) |
+| `--format plain` | Pour un script : une ligne par élément, champs séparés par une tabulation |
+| `--format json` | Pour `jq` |
+| `--format table` | Colonnes alignées, au choix avec `--columns` |
+
+```bash
+port=$(biblio config get couchdb.port --format plain)
+biblio config show --format json | jq -r '.[] | select(.source == "fichier") | .cle'
+biblio config show --format table --columns cle,valeur,variable
+```
+
+Seul le résultat va sur la sortie standard, les messages vont sur la sortie d'erreur.
+Codes de retour : 0 succès, 1 échec, 2 arguments invalides.
 
 ## Démarrage
+
+Depuis le dossier du dépôt :
 
 ```bash
 flask init-db                      # crée la base et les index ; peut être relancée
 flask compte ajouter alain --admin # donne l'accès à un premier compte
-flask run                          # http://127.0.0.1:8770
+biblio serve                       # http://127.0.0.1:8770
 ```
+
+`serveur.adresse` à `0.0.0.0` rend Biblio accessible depuis le réseau local.
 
 | Adresse | Contenu |
 |---|---|

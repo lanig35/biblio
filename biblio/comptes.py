@@ -9,11 +9,11 @@ from typing import Any
 
 from .acces import ROLE, ROLE_ADMIN
 from .couchdb import ClientCouchDB, Introuvable
+from .reglages import reglage
 
 BASE = "_users"
 PREFIXE = "org.couchdb.user:"
 NOM_VALIDE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
-LONGUEUR_MINIMALE = 8
 
 
 class CompteInvalide(ValueError):
@@ -38,9 +38,10 @@ def creer(
             "Le nom commence par une lettre ou un chiffre, et ne contient que "
             "des lettres sans accent, des chiffres, et les signes . _ -"
         )
-    if len(mot_de_passe) < LONGUEUR_MINIMALE:
+    minimum = reglage("comptes.longueur_mot_de_passe")
+    if len(mot_de_passe) < minimum:
         raise CompteInvalide(
-            f"Le mot de passe doit avoir au moins {LONGUEUR_MINIMALE} caractères."
+            f"Le mot de passe doit avoir au moins {minimum} caractères."
         )
     document = {
         "_id": PREFIXE + nom,

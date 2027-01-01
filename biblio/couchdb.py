@@ -3,12 +3,10 @@
 import threading
 from http.cookiejar import DefaultCookiePolicy
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import requests
 from flask import Flask, current_app
-
-DELAI = 10
 
 Document = dict[str, Any]
 
@@ -55,9 +53,12 @@ class ClientCouchDB:
     `requests.Session` n'est pas garantie entre threads : chaque thread a la sienne.
     """
 
-    def __init__(self, url: str, utilisateur: str, mot_de_passe: str) -> None:
+    def __init__(
+        self, url: str, utilisateur: str, mot_de_passe: str, delai: int = 10
+    ) -> None:
         self._url = url.rstrip("/")
         self._auth = (utilisateur, mot_de_passe)
+        self._delai = delai
         self._local = threading.local()
 
     def _session(self, service: bool = True) -> requests.Session:
@@ -80,7 +81,7 @@ class ClientCouchDB:
         """Envoie une requête. Renvoie le JSON et le cookie AuthSession éventuel."""
         url = "/".join([self._url, *(quote(partie, safe="") for partie in chemin)])
         try:
-            reponse = session.request(methode, url, timeout=DELAI, **options)
+            reponse = session.request(methode, url, timeout=self._delai, **options)
             reponse.raise_for_status()
             return reponse.json(), reponse.cookies.get("AuthSession")
         except (requests.ConnectionError, requests.Timeout) as erreur:
@@ -209,12 +210,20 @@ class ClientCouchDB:
         return reponse["result"] == "created"
 
 
+def adresse(url: str, port: int) -> str:
+    """Adresse complète, avec le port après le nom du serveur."""
+    parties = urlsplit(url)
+    return parties._replace(netloc=f"{parties.netloc}:{port}").geturl().rstrip("/")
+
+
 def init_app(app: Flask) -> None:
     """Attache le client à l'application, sans contacter CouchDB."""
+    valeur = app.extensions["configuration"].valeur
     app.extensions["couchdb"] = ClientCouchDB(
-        app.config["COUCHDB_URL"],
-        app.config["COUCHDB_USER"],
-        app.config["COUCHDB_PASSWORD"],
+        adresse(valeur("couchdb.url"), valeur("couchdb.port")),
+        valeur("couchdb.utilisateur"),
+        valeur("couchdb.mot_de_passe"),
+        valeur("couchdb.delai"),
     )
 
 
