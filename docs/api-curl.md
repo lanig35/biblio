@@ -4,7 +4,7 @@ Ce guide parcourt toute l'API REST, de la création des comptes à la déconnexi
 base de démonstration. Les blocs s'exécutent dans l'ordre, par copier-coller, dans un même
 terminal `bash`. Un bloc qui demande un mot de passe se colle seul.
 
-Il faut Biblio 0.4.1, `curl` 7.82 ou plus récent et `jq` : `sudo apt install curl jq`.
+Il faut Biblio 0.5.0, `curl` 7.82 ou plus récent et `jq` : `sudo apt install curl jq`.
 
 | Ce qui est isolé | Ce qui ne l'est pas |
 |---|---|
@@ -113,7 +113,7 @@ api "$API/documents" | jq '{total, page, pages, taille}'
 api "$API/documents?page=2&taille=5" | jq -r '.documents[] | [.support, .annee, .titre] | @tsv'
 ```
 
-`taille` va jusqu'à 100. Le total ne compte que ce que la personne connectée peut voir : les
+`taille` va jusqu'à 100, ou jusqu'à la valeur de `catalogue.taille_max_api`. Le total ne compte que ce que la personne connectée peut voir : les
 documents communs, et ses propres documents privés.
 
 ```bash
@@ -122,6 +122,17 @@ api "$API/documents?taille=100" | jq -c '.documents | group_by(.support) | map({
 
 # Ceux que demo_api_a peut modifier
 api "$API/documents?taille=100" | jq -r '.documents[] | select(.modifiable) | .titre'
+```
+
+La réponse contient l'adresse de la page suivante, `null` à la fin. Pour tout parcourir :
+
+```bash
+suivante="/api/v1/documents?taille=20"
+while [ "$suivante" != null ]; do
+  page=$(api "${API%/api/v1}$suivante")
+  jq -r '.documents[].titre' <<<"$page"
+  suivante=$(jq -r .suivante <<<"$page")
+done | wc -l
 ```
 
 ## 5. Ajouter des documents
@@ -198,6 +209,29 @@ api --json '{"support": "livre", "titre": "", "annee": 19722, "code": "978207036
   "message": "La demande est invalide.",
   "status": "Bad Request"
 }
+```
+
+### Rechercher
+
+`q` cherche dans le titre et le nom des personnes. `-G` et `--data-urlencode` s'occupent des
+accents et des espaces :
+
+```bash
+chercher() { api -G "$API/documents" "$@" | jq -r '"\(.total) trouvés", (.documents[] | "  \(.support)  \(.titre)")'; }
+
+chercher --data-urlencode "q=camus peste"     # tous les mots, dans n'importe quel ordre
+chercher --data-urlencode "piste=blue green"  # les deux mots dans une même piste
+chercher -d personne=camus -d role=auteur -d annee_min=1970 -d annee_max=1980
+chercher -d support=bd -d support=cd -d portee=miens -d tri=ajout
+chercher -d titre=peste -d piste=green -d accord=un    # au moins un des deux
+code "$API/documents?titree=peste"            # 400 : un critère inconnu est refusé
+```
+
+Un critère peut se répéter : `support`, `genre`, `genre_sans` et `sans`. La liste complète est dans
+Swagger. Les genres utilisés, avec leur nombre :
+
+```bash
+api "$API/genres" | jq -c '.[:5]'
 ```
 
 ## 6. Modifier et supprimer

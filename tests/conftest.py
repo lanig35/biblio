@@ -11,6 +11,8 @@ from biblio import create_app, journal
 from biblio.cli import main
 from biblio.config import Configuration
 
+from .faux_couchdb import FauxCouchDB
+
 URL = "http://couchdb.test:5984"
 
 
@@ -88,6 +90,29 @@ def connecte(navigateur, serveur):
         session["couchdb"] = "cookie"
         session["jeton"] = "jeton"
     return navigateur
+
+
+@pytest.fixture
+def base(serveur):
+    return FauxCouchDB(serveur, URL)
+
+
+@pytest.fixture
+def en_tant_que(base, navigateur):
+    """Change la personne connectée."""
+
+    def changer(nom, *roles):
+        base.personne = (nom, ["biblio", *roles])
+        with navigateur.session_transaction() as session:
+            session.update(couchdb="cookie", jeton="jeton", nom=nom)
+        return navigateur
+
+    return changer
+
+
+@pytest.fixture
+def alice(en_tant_que):
+    return en_tant_que("alice")
 
 
 def session_couchdb(nom, *roles):

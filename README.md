@@ -2,7 +2,7 @@
 
 Catalogue partagé de livres, BD, CD et DVD. Application Flask, données dans CouchDB.
 
-Version actuelle : catalogue des livres, BD, CD, disques et DVD, profil, gestion des accès, API documentée.
+Version actuelle : catalogue des livres, BD, CD, disques et DVD, recherche simple et avancée, profil, gestion des accès, API documentée.
 
 ## Installation
 
@@ -68,6 +68,7 @@ Une variable d'environnement est prioritaire sur le fichier. Une variable vide e
 | `comptes.longueur_mot_de_passe` | `BIBLIO_COMPTES_LONGUEUR_MOT_DE_PASSE` | `8` | Nombre minimal de caractères d'un mot de passe |
 | `comptes.taille_photo` | `BIBLIO_COMPTES_TAILLE_PHOTO` | `5` | Taille maximale d'une photo de profil, en Mo |
 | `catalogue.documents_par_page` | `BIBLIO_CATALOGUE_DOCUMENTS_PAR_PAGE` | `12` | Documents affichés sur une page du catalogue |
+| `catalogue.taille_max_api` | `BIBLIO_CATALOGUE_TAILLE_MAX_API` | `100` | Documents renvoyés au plus par une requête de l'API |
 
 - « – » : aucune valeur par défaut. `couchdb.utilisateur` et `couchdb.mot_de_passe` sont obligatoires.
 - `BIBLIO_CONFIG` désigne un autre fichier de configuration. Elle n'existe qu'en variable.
@@ -131,6 +132,22 @@ biblio serve                        # http://127.0.0.1:8770
 Sauf `/api/v1/sante`, tout demande une connexion.
 
 Pour essayer l'API pas à pas, sur une base de démonstration : [docs/api-curl.md](docs/api-curl.md).
+
+## Recherche
+
+- **Catalogue** : un ou plusieurs mots, cherchés dans le titre et le nom des personnes.
+- **Recherche avancée** (`/recherche`) : textes, personne et son rôle, pistes, supports, genres,
+  période, détails de chaque support, informations qui manquent, exclusions. On demande tous les
+  critères, ou au moins un.
+
+Un texte se cherche au début des mots, sans accents ni majuscules : « star » trouve *Stardust*, pas
+*Mustard*. L'adresse d'une page de résultats se garde en favori et se partage ; chacun n'y voit que
+les documents auxquels il a droit.
+
+L'administrateur peut afficher la requête Mango d'une recherche avancée, pour la copier dans Fauxton.
+
+Après une mise à jour depuis la 0.4, relancez `biblio admin init-db` : il ajoute les index et la vue,
+et recalcule le texte de recherche des documents déjà enregistrés.
 
 ## Base de démonstration
 

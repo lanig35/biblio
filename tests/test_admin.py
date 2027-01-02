@@ -18,6 +18,7 @@ def controles(sortie):
 
 
 def test_premiere_initialisation(lancer, serveur):
+    serveur.post(f"{URL}/biblio/_find", json={"docs": []})
     serveur.get(f"{URL}/_all_dbs", json=["_users", "todo"])
     serveur.put(f"{URL}/biblio", json={"ok": True}, status=201)
     securite = serveur.put(f"{URL}/biblio/_security", json={"ok": True})
@@ -30,6 +31,7 @@ def test_premiere_initialisation(lancer, serveur):
     assert set(json.loads(vues.calls[0].request.body)["views"]) == {
         "visibles",
         "genres",
+        "mots",
     }
     assert "Créé : base biblio" in sortie
     assert index.call_count == len(INDEX)
@@ -38,6 +40,7 @@ def test_premiere_initialisation(lancer, serveur):
 
 
 def test_relance_sans_rien_recreer(lancer, serveur):
+    serveur.post(f"{URL}/biblio/_find", json={"docs": []})
     serveur.get(f"{URL}/_all_dbs", json=["biblio"])
     serveur.put(f"{URL}/biblio/_security", json={"ok": True})
     serveur.post(f"{URL}/biblio/_index", json={"result": "exists"})
@@ -45,7 +48,7 @@ def test_relance_sans_rien_recreer(lancer, serveur):
     assert lancer("admin", "init-db") == (0, "La base biblio est prête.\n", "")
     _, sortie, _ = lancer("admin", "init-db", "--format", "plain")
     assert sortie.splitlines()[0] == "base\tbiblio\tdéjà présent"
-    assert len(sortie.splitlines()) == 2 + len(INDEX)
+    assert len(sortie.splitlines()) == 3 + len(INDEX)
 
 
 def test_init_avec_un_compte_refuse(lancer, serveur):
@@ -57,6 +60,7 @@ def test_init_avec_un_compte_refuse(lancer, serveur):
 
 
 def test_check_tout_va_bien(lancer, serveur):
+    serveur.post(f"{URL}/biblio/_find", json={"docs": []})
     serveur.get(URL, json={"version": "3.2.2"})
     serveur.get(f"{URL}/_session", json=ADMIN)
     serveur.get(f"{URL}/biblio", json={"doc_count": 7})
@@ -104,6 +108,7 @@ def test_check_base_absente(lancer, serveur):
 
 
 def test_check_index_absent(lancer, serveur):
+    serveur.post(f"{URL}/biblio/_find", json={"docs": []})
     serveur.get(URL, json={"version": "3.2.2"})
     serveur.get(f"{URL}/_session", json=ADMIN)
     serveur.get(f"{URL}/biblio", json={"doc_count": 0})
@@ -112,4 +117,35 @@ def test_check_index_absent(lancer, serveur):
     code, sortie, _ = lancer("admin", "check-db", "--format", "json")
     assert code == 1
     detail = controles(sortie)["index"][1]
-    assert "type-auteur, type-code, type-document, vues catalogue" in detail
+    assert "type-annee, type-auteur, type-code, type-document" in detail
+    assert "vues catalogue" in detail
+
+
+def test_textes_de_recherche_recalcules(lancer, serveur):
+    """Un document d'avant la 0.5.0 est mis à jour, et rien d'autre n'y change."""
+    ancien = {
+        "_id": "document:a",
+        "_rev": "1-a",
+        "type": "document",
+        "titre": "L'Été",
+        "createurs": [{"nom": "Zoé", "role": "auteur"}],
+        "editeur": "",
+        "details": {},
+        "recherche": "l'ete zoe",
+    }
+    lots = [[ancien], []]
+    serveur.get(f"{URL}/_all_dbs", json=["biblio"])
+    serveur.put(f"{URL}/biblio/_security", json={"ok": True})
+    serveur.post(f"{URL}/biblio/_index", json={"result": "exists"})
+    serveur.get(VUES, json={"_rev": "1-a", **DEFINITION_VUES})
+    for lot in lots:
+        serveur.post(f"{URL}/biblio/_find", json={"docs": lot})
+    ecriture = serveur.post(
+        f"{URL}/biblio/_bulk_docs", json=[{"id": "document:a", "rev": "2-a"}]
+    )
+    code, sortie, _ = lancer("admin", "init-db")
+    assert code == 0
+    assert "Créé : textes recherche" in sortie
+    (ecrit,) = json.loads(ecriture.calls[0].request.body)["docs"]
+    assert ecrit.pop("recherche")["titre"] == "l ete"
+    assert ecrit == {cle: v for cle, v in ancien.items() if cle != "recherche"}

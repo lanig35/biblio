@@ -5,7 +5,7 @@ from flask_smorest import Api
 
 from .. import fiches
 from ..version import __version__
-from . import documents, profil, sante, session
+from . import documents, genres, profil, sante, session
 
 PREFIXE = "/api/v1"
 
@@ -35,5 +35,6 @@ def init_app(app: Flask) -> None:
     api.register_blueprint(sante.bp, url_prefix=f"{PREFIXE}/sante")
     api.register_blueprint(session.bp, url_prefix=f"{PREFIXE}/session")
     api.register_blueprint(documents.bp, url_prefix=f"{PREFIXE}/documents")
+    api.register_blueprint(genres.bp, url_prefix=f"{PREFIXE}/genres")
     api.register_blueprint(profil.bp, url_prefix=f"{PREFIXE}/profil")
     api.register_blueprint(profil.bp_utilisateurs, url_prefix=f"{PREFIXE}/utilisateurs")

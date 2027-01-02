@@ -14,9 +14,12 @@ import requests
 from flask import current_app
 from PIL import Image
 
-from biblio import comptes, create_app, demo, schema
+from biblio import comptes, create_app, demo, fiches, schema
 from biblio.config import Configuration
 from biblio.couchdb import Conflit, Introuvable
+from biblio.supports import SUPPORTS
+
+from ..test_recherche import CAS, CATALOGUE
 
 REGLAGES = {
     f"COUCHDB_{nom}": os.environ.get(f"TEST_COUCHDB_{nom}")
@@ -60,8 +63,8 @@ def client(base, tmp_path):
     with app.app_context():
         couchdb = app.extensions["couchdb"]
         elements = schema.initialiser(couchdb, base)
-        assert len(elements) == 2 + len(schema.INDEX)
-        assert all(cree for _, _, cree in elements)
+        assert len(elements) == 3 + len(schema.INDEX)
+        assert all(cree for type_, _, cree in elements if type_ != "textes")
         yield couchdb
 
 
@@ -247,6 +250,55 @@ def test_documents_complets(client, nom):
     finally:
         document = client.lire(comptes.BASE, comptes.PREFIXE + autre)
         client.supprimer(comptes.BASE, document["_id"], document["_rev"])
+
+
+def test_recherche(client, base, nom):
+    """Les critères des tests unitaires, avec le vrai moteur de CouchDB."""
+    comptes.creer(client, nom, "mot-de-passe-test", longueur_minimale=8)
+    navigateur = current_app.test_client()
+    corps = {"identifiant": nom, "mot_de_passe": "mot-de-passe-test"}
+    assert navigateur.post("/api/v1/session", json=corps).status_code == 201
+    adresse = "/api/v1/documents"
+    for corps in CATALOGUE:
+        assert navigateur.post(adresse, json=corps).status_code == 201
+
+    def titres(**parametres):
+        reponse = navigateur.get(adresse, query_string={"taille": 100, **parametres})
+        assert reponse.status_code == 200, reponse.text
+        return [document["titre"] for document in reponse.json["documents"]]
+
+    trouves = {c: titres(**p) for c, (p, _) in enumerate(CAS)}
+    assert trouves == {c: attendus for c, (_, attendus) in enumerate(CAS)}
+    for texte in ("camus", "gainsbourg", "l etoile", "a", "peste zz"):
+        assert titres(q=texte) == titres(q=texte, support=list(SUPPORTS)), texte
+    assert titres(tri="annee")[-1] == titres(tri="annee_desc")[-1] == "Stardust"
+
+    # Un document d'une autre personne, privé puis commun.
+    autre = {
+        "_id": "document:prive",
+        "type": "document",
+        **fiches.DocumentSchema().load({"support": "livre", "titre": "Camus secret"}),
+        "prive": True,
+        "proprietaire": "quelqu_un",
+        "cree_le": "2027-01-01T00:00:00Z",
+        "modifie_le": "2027-01-01T00:00:00Z",
+        # Texte d'avant la 0.5.0 : init-db le remplace.
+        "recherche": "camus secret",
+    }
+    autre = client.ecrire(base, autre)
+    assert schema.manquants(client, base) == ["textes de recherche"]
+    schema.initialiser(client, base)
+    assert schema.manquants(client, base) == []
+    for prive, attendu in ((True, []), (False, ["Camus secret"])):
+        autre = client.lire(base, autre["_id"])
+        client.ecrire(base, {**autre, "prive": prive})
+        for parametres in (
+            {"q": "secret"},
+            {"titre": "secret"},
+            {"titre": "secret", "piste": "zzz", "accord": "un"},
+            {"titre": "secret", "titre_sans": "zzz"},
+        ):
+            assert titres(**parametres) == attendu, parametres
 
 
 def test_base_de_demonstration(client, base):

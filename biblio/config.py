@@ -219,6 +219,16 @@ PARAMETRES = {
             100,
             immediat=True,
         ),
+        Parametre(
+            "catalogue",
+            "taille_max_api",
+            "Documents renvoyés au plus par une requête de l'API",
+            100,
+            int,
+            10,
+            500,
+            immediat=True,
+        ),
     )
 }
 FAMILLES = tuple(dict.fromkeys(p.famille for p in PARAMETRES.values()))

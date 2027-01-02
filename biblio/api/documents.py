@@ -2,11 +2,12 @@
 
 from typing import Any
 
-from flask import url_for
+from flask import request, url_for
 from flask.views import MethodView
-from marshmallow import Schema, fields, validate
+from marshmallow import Schema, ValidationError, fields, validate
 
 from .. import documents, fiches, profils
+from ..recherche import RechercheSchema
 from ..reglages import reglage
 from ..saisie import SchemaStrict
 from .outils import Blueprint
@@ -69,16 +70,32 @@ class PageSchema(Schema):
     page = fields.Integer()
     pages = fields.Integer()
     taille = fields.Integer()
+    precedente = fields.String(
+        allow_none=True, metadata={"description": "Adresse de la page précédente"}
+    )
+    suivante = fields.String(
+        allow_none=True,
+        metadata={"description": "Adresse de la page suivante, `null` à la fin"},
+    )
 
 
-class PaginationSchema(SchemaStrict):
-    """Choix de la page."""
+def _taille_acceptee(taille: int | None) -> None:
+    maximum = reglage("catalogue.taille_max_api")
+    if taille is not None and not 1 <= taille <= maximum:
+        raise ValidationError(f"Écrivez un nombre de 1 à {maximum}.")
+
+
+class ListeSchema(RechercheSchema):
+    """Critères de recherche, et choix de la page."""
 
     page = fields.Integer(load_default=1, validate=validate.Range(1, 100_000))
     taille = fields.Integer(
         load_default=None,
-        validate=validate.Range(1, 100),
-        metadata={"description": "Par défaut, `catalogue.documents_par_page`"},
+        validate=_taille_acceptee,
+        metadata={
+            "description": "Par défaut, `catalogue.documents_par_page`. "
+            "Au plus, `catalogue.taille_max_api`"
+        },
     )
 
 
@@ -88,16 +105,42 @@ class RevisionSchema(SchemaStrict):
     rev = fields.String(required=True, data_key="_rev")
 
 
+def _adresse(page: int) -> str | None:
+    """Adresse d'une autre page de la même liste."""
+    if page < 1:
+        return None
+    parametres = {**request.args.to_dict(flat=False), "page": [str(page)]}
+    return url_for("documents.Documents", **parametres)
+
+
 @bp.route("")
 class Documents(MethodView):
     """Catalogue."""
 
-    @bp.arguments(PaginationSchema, location="query")
+    @bp.arguments(ListeSchema, location="query")
     @bp.response(200, PageSchema)
     def get(self, choix: dict[str, Any]):
-        """Liste les documents visibles, classés par titre"""
-        taille = choix["taille"] or reglage("catalogue.documents_par_page")
-        return documents.lister(choix["page"], taille)
+        """Liste les documents visibles, ou ceux qui répondent aux critères
+
+        Un texte se cherche au début des mots, sans tenir compte des accents ni des
+        majuscules. Pour tout parcourir, suivre `suivante` jusqu'à `null`.
+        """
+        numero, taille = choix.pop("page"), choix.pop("taille")
+        if taille is None:
+            taille = min(
+                reglage("catalogue.documents_par_page"),
+                reglage("catalogue.taille_max_api"),
+            )
+        page = documents.rechercher(choix, numero, taille)
+        return {
+            "documents": page.documents,
+            "total": page.total,
+            "page": numero,
+            "pages": page.pages,
+            "taille": taille,
+            "precedente": _adresse(min(numero - 1, page.pages)),
+            "suivante": _adresse(numero + 1) if numero < page.pages else None,
+        }
 
     @bp.arguments(fiches.DocumentSchema)
     @bp.response(201, DocumentLuSchema)

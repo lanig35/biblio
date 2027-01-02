@@ -74,4 +74,4 @@ def deconnexion() -> ResponseReturnValue:
 
 
 # Importés à la fin : ces modules ajoutent leurs routes à `bp`.
-from . import documents, profil  # noqa: E402, F401
+from . import documents, profil, recherche  # noqa: E402, F401

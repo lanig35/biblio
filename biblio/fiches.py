@@ -251,16 +251,24 @@ def simplifier(texte: str) -> str:
     return " ".join(sans_accents.split())
 
 
-def texte_de_recherche(document: dict) -> str:
-    """Contenu du champ `recherche`. Ni résumé ni synopsis."""
+def mots(texte: str) -> str:
+    """Mots simplifiés, séparés par une espace : « L'Été » donne « l ete »."""
+    return " ".join(
+        "".join(c if c.isalnum() else " " for c in simplifier(texte)).split()
+    )
+
+
+def texte_de_recherche(document: dict) -> dict[str, Any]:
+    """Contenu du champ `recherche`, un texte par critère. Ni résumé ni synopsis."""
     details = document["details"]
-    morceaux = [
-        document["titre"],
-        *(createur["nom"] for createur in document["createurs"]),
-        document["editeur"],
-        *document["genres"],
-        details.get("serie", ""),
-        *details.get("pistes", []),
-        document["code"],
-    ]
-    return simplifier(" ".join(morceaux))
+    return {
+        "titre": mots(document["titre"]),
+        "personnes": [
+            {"nom": mots(createur["nom"]), "role": createur["role"]}
+            for createur in document["createurs"]
+        ],
+        "editeur": mots(document["editeur"]),
+        "serie": mots(details.get("serie", "")),
+        "pistes": [mots(piste) for piste in details.get("pistes", [])],
+        "langue": mots(details.get("langue_origine", "")),
+    }
