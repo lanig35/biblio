@@ -20,7 +20,7 @@
       <form method="post" action="{{ url_for('web.changer_photo') }}" enctype="multipart/form-data" aria-labelledby="t-photo">
         <input type="hidden" name="jeton" value="{{ jeton_csrf() }}">
         <label for="photo" class="form-label">{{ "Changer la photo" if profil.photo else "Ajouter une photo" }}</label>
-        <input type="file" id="photo" name="photo" class="form-control{{ ' is-invalid' if erreurs.photo }}" accept="image/png,image/jpeg,image/webp" required aria-describedby="{{ 'erreur-photo ' if erreurs.photo }}aide-photo"{% if erreurs.photo %} aria-invalid="true"{% endif %}>
+        <input type="file" id="photo" name="photo" class="form-control{{ ' is-invalid' if erreurs.photo }}" accept="image/png,image/jpeg,image/webp" required aria-describedby="{{ 'erreur-photo ' if erreurs.photo }}aide-photo"{% if erreurs.photo %} aria-invalid="true"{% if premiere_erreur() %} autofocus{% endif %}{% endif %}>
         {% if erreurs.photo %}<div id="erreur-photo" class="invalid-feedback d-block">{{ erreurs.photo | join(" ") }}</div>{% endif %}
         <div id="aide-photo" class="form-text">PNG, JPEG ou WebP, {{ taille_photo }} Mo au maximum. Elle sera recadrée au carré.</div>
         <button type="submit" class="btn btn-outline-primary mt-3">Envoyer la photo</button>

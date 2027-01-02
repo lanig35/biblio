@@ -48,6 +48,14 @@ def profil() -> ResponseReturnValue:
     return _page()
 
 
+@bp.get("/profil/photo")
+@bp.get("/profil/photo/retirer")
+@bp.get("/profil/mot-de-passe")
+def revenir_au_profil() -> ResponseReturnValue:
+    """Après une erreur, l'adresse reste celle du formulaire : elle mène au profil."""
+    return redirect(url_for("web.profil"))
+
+
 @bp.post("/profil")
 def modifier_profil() -> ResponseReturnValue:
     """Enregistre le nom et le mail."""

@@ -42,7 +42,7 @@
         <legend class="fs-6 mb-0">Créateurs</legend>
         {% for createur in saisie.createurs + ([{}] if ligne_createur else []) %}
         <div class="row g-2">
-          <div class="col-sm-7"><div class="form-floating"><input type="text" id="createur-nom-{{ loop.index }}" name="createur-nom" class="form-control" placeholder="Nom" maxlength="200" value="{{ createur.nom or '' }}"><label for="createur-nom-{{ loop.index }}">Nom</label></div></div>
+          <div class="col-sm-7"><div class="form-floating"><input type="text" id="createur-nom-{{ loop.index }}" name="createur-nom" class="form-control" placeholder="Nom" maxlength="200" value="{{ createur.nom or '' }}"{% if erreurs.createurs and premiere_erreur() %} autofocus{% endif %}><label for="createur-nom-{{ loop.index }}">Nom</label></div></div>
           <div class="col-sm-5"><div class="form-floating"><select id="createur-role-{{ loop.index }}" name="createur-role" class="form-select">{% for role in sorte.roles %}<option{% if role == createur.role %} selected{% endif %}>{{ role }}</option>{% endfor %}</select><label for="createur-role-{{ loop.index }}">Rôle</label></div></div>
         </div>
         {% endfor %}
@@ -94,7 +94,7 @@
         {% set rang = loop.index %}
         <div class="row g-2">
           {% for nom, libelle in [("numero", "Saison"), ("annee", "Année"), ("episodes", "Épisodes")] %}
-          <div class="col-4"><div class="form-floating"><input type="text" inputmode="numeric" id="saison-{{ nom }}-{{ rang }}" name="saison-{{ nom }}" class="form-control" placeholder="{{ libelle }}" value="{{ '' if saison[nom] is none else saison[nom] }}"><label for="saison-{{ nom }}-{{ rang }}">{{ libelle }}</label></div></div>
+          <div class="col-4"><div class="form-floating"><input type="text" inputmode="numeric" id="saison-{{ nom }}-{{ rang }}" name="saison-{{ nom }}" class="form-control" placeholder="{{ libelle }}" value="{{ '' if saison[nom] is none else saison[nom] }}"{% if erreurs["details-saisons"] and premiere_erreur() %} autofocus{% endif %}><label for="saison-{{ nom }}-{{ rang }}">{{ libelle }}</label></div></div>
           {% endfor %}
         </div>
         {% endfor %}

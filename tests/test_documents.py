@@ -391,3 +391,20 @@ def test_saisie_conservee_apres_expiration(expiree, base):
 def test_reprise_reservee_aux_saisies(expiree):
     reponse = expiree.post("/profil/mot-de-passe", data={**JETON, "actuel": "secret"})
     assert reponse.status_code == 302
+
+
+@pytest.mark.parametrize(
+    ("erreurs", "cible"),
+    [
+        ({"titre": "", "annee": "19722"}, "titre"),
+        ({"titre": "T", "annee": "19722", "code": "123"}, "annee"),
+        ({"titre": "T", "createur-nom": "x" * 201, "annee": "1"}, "createur-nom-1"),
+        ({"titre": "T"}, None),
+    ],
+)
+def test_curseur_sur_le_premier_champ_en_erreur(alice, erreurs, cible):
+    donnees = {**ENREGISTRER, "createur-role": "auteur", **erreurs}
+    page = alice.post("/documents/ajouter/livre", data=donnees).text
+    champs = re.findall(r"<(?:input|select|textarea)[^>]* autofocus[^>]*>", page)
+    trouves = [re.search(r'\bid="([^"]+)"', champ)[1] for champ in champs]
+    assert trouves == ([cible] if cible else [])
