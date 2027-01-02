@@ -21,7 +21,7 @@ biblio = "biblio.cli:main"
 [project.optional-dependencies]
 demo = ["faker>=40"]
 dev = ["faker>=40", "pytest>=8", "responses>=0.25", "ruff>=0.12"]
-serveur = ["gunicorn>=23"]
+serveur = ["gunicorn>=26,<28"]
 
 [tool.setuptools]
 packages = ["biblio", "biblio.api", "biblio.cli", "biblio.web"]

@@ -205,6 +205,7 @@ sudo biblio admin check-db
 |---|---|
 | « 502 Bad Gateway » | Le service est arrêté : `systemctl status biblio` |
 | « La base de données ne répond pas » | CouchDB ou son PC est arrêté |
+| `nginx -t` : « Address family not supported » | IPv6 est désactivé : retirez la ligne `listen [::]:80` |
 | La page d'accueil de nginx s'affiche | `sites-enabled/default` n'a pas été retiré |
 | Chaque formulaire est refusé | nginx ne transmet pas `Host` : reprenez son fichier |
 | Le service s'arrête aussitôt | Configuration incorrecte : `journalctl -u biblio` donne le paramètre |

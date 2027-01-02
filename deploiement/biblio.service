@@ -17,7 +17,7 @@ Environment=BIBLIO_CONFIG=/etc/biblio/config.ini
 # Un seul processus suffit à une famille, et ménage la mémoire du Raspberry.
 # Gunicorn n'écoute que sur cette machine : nginx est le seul point d'entrée.
 ExecStart=/opt/biblio/bin/gunicorn --workers 1 --threads 8 --timeout 60 \
-    --bind 127.0.0.1:8770 "biblio:create_app()"
+    --no-control-socket --bind 127.0.0.1:8770 "biblio:create_app()"
 KillMode=mixed
 TimeoutStopSec=30
 Restart=on-failure
