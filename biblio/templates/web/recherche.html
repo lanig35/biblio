@@ -3,14 +3,28 @@
 {% from "web/elements.html" import ariane %}
 {% block titre %}Recherche avancée{% endblock %}
 
-{# Cases ou boutons radio en forme de boutons. options : liste de (valeur, libellé). #}
-{% macro boutons(nom, options, choisis, type="checkbox") %}
+{# Cases ou boutons radio en forme de boutons. options : liste de (valeur, libellé).
+   prefixe : début des identifiants, pour un deuxième groupe du même champ. #}
+{% macro boutons(nom, options, choisis, type="checkbox", prefixe=none) %}
+{% set base = prefixe or nom %}
 <div class="d-flex flex-wrap gap-2">
   {% for valeur, libelle in options %}
-  <div><input type="{{ type }}" class="btn-check" id="{{ nom }}-{{ loop.index }}" name="{{ nom }}" value="{{ valeur }}"{% if valeur in choisis %} checked{% endif %}><label class="btn btn-outline-primary" for="{{ nom }}-{{ loop.index }}">{{ libelle }}</label></div>
+  <div><input type="{{ type }}" class="btn-check" id="{{ base }}-{{ loop.index }}" name="{{ nom }}" value="{{ valeur }}"{% if valeur in choisis %} checked{% endif %}><label class="btn btn-outline-primary" for="{{ base }}-{{ loop.index }}">{{ libelle }}</label></div>
   {% endfor %}
 </div>
-{{ messages(nom, erreurs[nom]) }}
+{% if not prefixe %}{{ messages(nom, erreurs[nom]) }}{% endif %}
+{% endmacro %}
+
+{# Genres les plus utilisés ou déjà choisis, puis les autres, repliés. #}
+{% macro choix_genres(nom) %}
+{% set visibles, autres = genres[nom] %}
+{{ boutons(nom, visibles, saisie.getlist(nom)) }}
+{% if autres %}
+<details class="mt-3">
+  <summary class="link-primary">{{ "Voir un autre genre" if autres | length == 1 else "Voir les " ~ autres | length ~ " autres genres" }}</summary>
+  <div class="mt-3">{{ boutons(nom, autres, [], prefixe=nom ~ "-autre") }}</div>
+</details>
+{% endif %}
 {% endmacro %}
 
 {% macro entre(nom, mini, maxi, longueur=5) %}
@@ -34,16 +48,16 @@
     <div class="col-md-4 mb-3 mb-md-0"><h2 id="t-textes" class="h5 fw-semibold">Textes</h2><p class="text-body-secondary mb-0">Plusieurs mots dans un champ : ils doivent tous s'y trouver.</p></div>
     <div class="col-md-8 d-flex flex-column gap-3">
       {{ texte("q", "Titre ou personne") }}
-      {{ texte("titre", "Titre") }}
-      {{ texte("titre_sans", "Titre sans ces mots") }}
       <div class="row g-3">
+        <div class="col-sm-6">{{ texte("titre", "Titre") }}</div>
+        <div class="col-sm-6">{{ texte("titre_sans", "Titre sans ces mots") }}</div>
         <div class="col-sm-7">{{ texte("personne", "Personne ou groupe") }}</div>
         <div class="col-sm-5">{{ choix("role", "Rôle", roles, saisie.role, erreurs=erreurs.role) }}</div>
+        <div class="col-sm-6">{{ texte("editeur", "Éditeur ou label") }}</div>
+        <div class="col-sm-6">{{ texte("serie", "Série (BD)") }}</div>
+        <div class="col-sm-6">{{ texte("piste", "Piste (CD et disque)", "Les mots sont cherchés dans une même piste.") }}</div>
+        <div class="col-sm-6">{{ texte("code", "ISBN ou code-barres") }}</div>
       </div>
-      {{ texte("editeur", "Éditeur ou label") }}
-      {{ texte("serie", "Série (BD)") }}
-      {{ texte("piste", "Piste (CD et disque)", "Les mots sont cherchés dans une même piste.") }}
-      {{ texte("code", "ISBN ou code-barres") }}
     </div>
   </section>
 
@@ -52,33 +66,38 @@
     <div class="col-md-8 d-flex flex-column gap-4">
       <fieldset><legend class="fs-6 mb-2">Supports</legend>{{ boutons("support", supports.items(), saisie.getlist("support")) }}</fieldset>
       <fieldset><legend class="fs-6 mb-0">Période</legend><div class="row g-3">{{ entre("annee", "De (année)", "À (année)", 4) }}</div></fieldset>
-      {% if genres %}
+      {% if genres.genre[0] %}
       <fieldset>
         <legend class="fs-6 mb-2">Genres</legend>
-        {{ boutons("genre", genres, saisie.getlist("genre")) }}
+        {{ choix_genres("genre") }}
         <div class="form-check form-switch mt-3"><input type="checkbox" role="switch" class="form-check-input" id="genre_accord" name="genre_accord" value="tous"{% if saisie.genre_accord == "tous" %} checked{% endif %}><label class="form-check-label" for="genre_accord">Le document doit avoir tous les genres choisis</label></div>
       </fieldset>
-      <details{% if saisie.genre_sans %} open{% endif %}>
+      <details{% if saisie.genre_sans or erreurs.genre_sans %} open{% endif %}>
         <summary class="btn btn-outline-secondary">Exclure des genres</summary>
-        <fieldset class="mt-3"><legend class="visually-hidden">Genres à exclure</legend>{{ boutons("genre_sans", genres, saisie.getlist("genre_sans")) }}</fieldset>
+        <fieldset class="mt-3"><legend class="visually-hidden">Genres à exclure</legend>{{ choix_genres("genre_sans") }}</fieldset>
       </details>
       {% endif %}
     </div>
   </section>
 
   <section class="row gx-4 gy-0 py-4 py-md-5 border-top" aria-labelledby="t-details">
-    <div class="col-md-4 mb-3 mb-md-0"><h2 id="t-details" class="h5 fw-semibold">Détails</h2><p class="text-body-secondary mb-0">Chacun ne concerne que certains supports.</p></div>
+    <div class="col-md-4 mb-3 mb-md-0"><h2 id="t-details" class="h5 fw-semibold">Détails</h2><p class="text-body-secondary mb-0">Pages, langue, tome, format, zone, durée, et informations qui manquent.</p></div>
     <div class="col-md-8 d-flex flex-column gap-4">
-      <fieldset><legend class="fs-6 mb-0">Livre</legend><div class="row g-3">{{ entre("pages", "Pages, au moins", "Pages, au plus") }}<div class="col-12">{{ texte("langue", "Langue d'origine") }}</div></div></fieldset>
-      <fieldset><legend class="fs-6 mb-0">BD</legend><div class="row g-3">{{ entre("tome", "Du tome", "Au tome", 4) }}</div></fieldset>
-      <fieldset><legend class="fs-6 mb-0">Disque et DVD</legend>
-        <div class="row g-3">
-          <div class="col-6">{{ choix("format", "Format du disque", [("", "Tous"), ("33", "33 tours"), ("45", "45 tours"), ("78", "78 tours")], saisie.format, erreurs=erreurs.format) }}</div>
-          <div class="col-6">{{ choix("zone", "Zone du DVD", [("", "Indifférente"), ("toutes", "Toutes zones"), ("1", "1"), ("2", "2"), ("3", "3"), ("4", "4"), ("5", "5"), ("6", "6")], saisie.zone, erreurs=erreurs.zone) }}</div>
-          {{ entre("duree", "Film, minutes au moins", "Film, minutes au plus", 4) }}
+      <details{% if details_ouverts %} open{% endif %}>
+        <summary class="btn btn-outline-secondary">Chercher par détails</summary>
+        <div class="d-flex flex-column gap-4 mt-4">
+          <fieldset><legend class="fs-6 mb-0">Livre</legend><div class="row g-3">{{ entre("pages", "Pages, au moins", "Pages, au plus") }}<div class="col-12">{{ texte("langue", "Langue d'origine") }}</div></div></fieldset>
+          <fieldset><legend class="fs-6 mb-0">BD</legend><div class="row g-3">{{ entre("tome", "Du tome", "Au tome", 4) }}</div></fieldset>
+          <fieldset><legend class="fs-6 mb-0">Disque et DVD</legend>
+            <div class="row g-3">
+              <div class="col-6">{{ choix("format", "Format du disque", [("", "Tous"), ("33", "33 tours"), ("45", "45 tours"), ("78", "78 tours")], saisie.format, erreurs=erreurs.format) }}</div>
+              <div class="col-6">{{ choix("zone", "Zone du DVD", [("", "Indifférente"), ("toutes", "Toutes zones"), ("1", "1"), ("2", "2"), ("3", "3"), ("4", "4"), ("5", "5"), ("6", "6")], saisie.zone, erreurs=erreurs.zone) }}</div>
+              {{ entre("duree", "Film, minutes au moins", "Film, minutes au plus", 4) }}
+            </div>
+          </fieldset>
+          <fieldset><legend class="fs-6 mb-2">Informations qui manquent</legend>{{ boutons("sans", manques.items(), saisie.getlist("sans")) }}</fieldset>
         </div>
-      </fieldset>
-      <fieldset><legend class="fs-6 mb-2">Informations qui manquent</legend>{{ boutons("sans", manques.items(), saisie.getlist("sans")) }}</fieldset>
+      </details>
     </div>
   </section>
 
@@ -88,11 +107,13 @@
       <fieldset><legend class="fs-6 mb-2">Critères à respecter</legend>{{ boutons("accord", [("tous", "Tous"), ("un", "Au moins un")], [saisie.accord or "tous"], "radio") }}</fieldset>
       <fieldset><legend class="fs-6 mb-2">Documents</legend>{{ boutons("portee", portees.items(), [saisie.portee or "tous"], "radio") }}</fieldset>
       {{ choix("tri", "Trier par", tris.items(), saisie.tri, erreurs=erreurs.tri) }}
-      <div class="d-flex flex-wrap gap-2 pt-2">
-        <button type="submit" class="btn btn-primary px-4">Rechercher</button>
-        <a href="{{ url_for('web.recherche_avancee') }}" class="btn btn-outline-secondary">Tout effacer</a>
-      </div>
     </div>
   </section>
+  <div class="row gx-4 sticky-bottom bg-body border-top py-3">
+    <div class="col-12 d-flex flex-wrap gap-2">
+      <button type="submit" class="btn btn-primary px-4">Rechercher</button>
+      <a href="{{ url_for('web.recherche_avancee') }}" class="btn btn-outline-secondary">Tout effacer</a>
+    </div>
+  </div>
 </form>
 {% endblock %}

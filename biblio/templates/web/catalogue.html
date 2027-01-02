@@ -11,12 +11,14 @@
 </div>
 
 {% if page.total or cherche %}
+{% set avancee = cherche and not simple %}
 <form action="{{ url_for('web.accueil') }}" role="search" aria-label="Rechercher dans le catalogue" class="mt-4">
   <div class="input-group">
-    <div class="form-floating"><input type="search" id="q" name="q" class="form-control" placeholder="Titre ou personne" maxlength="200" value="{{ criteres.q }}"><label for="q">Titre ou personne</label></div>
+    <div class="form-floating"><input type="search" id="q" name="q" class="form-control" placeholder="Titre ou personne" maxlength="200" value="{{ '' if avancee else criteres.q }}"{% if avancee %} aria-describedby="aide-q"{% endif %}><label for="q">{{ "Nouvelle recherche" if avancee else "Titre ou personne" }}</label></div>
     <button type="submit" class="btn btn-outline-primary px-4">Rechercher</button>
   </div>
-  <div class="mt-2"><a href="{{ adresse('web.recherche_avancee') }}">{{ "Modifier la recherche avancée" if cherche and not simple else "Recherche avancée" }}</a></div>
+  {% if avancee %}<div id="aide-q" class="mt-2 text-body-secondary">Cherche un titre ou une personne dans tout le catalogue, sans les filtres ci-dessous.</div>{% endif %}
+  <div{% if not avancee %} class="mt-2"{% endif %}><a href="{{ adresse('web.recherche_avancee') }}">{{ "Modifier la recherche avancée" if avancee else "Recherche avancée" }}</a></div>
 </form>
 {% endif %}
 

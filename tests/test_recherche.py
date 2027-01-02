@@ -359,6 +359,110 @@ def test_formulaire_avance(catalogue):
     assert noms == set(recherche.AU_REPOS)
 
 
+def details_ouverts(page):
+    """Le bloc « Chercher par détails » est-il déplié ?"""
+    return bool(re.search(r"<details open>\s*<summary[^>]*>Chercher par détails", page))
+
+
+@pytest.mark.parametrize(
+    ("adresse", "ouvert"),
+    [
+        ("", False),
+        ("?titre=peste&genre=roman&annee_min=1940", False),
+        ("?pages_min=&zone=", False),
+        ("?pages_min=100", True),
+        ("?format=45", True),
+        ("?sans=code", True),
+        ("?tome_max=abc", True),
+    ],
+)
+def test_details_ouverts_si_utiles(catalogue, adresse, ouvert):
+    page = catalogue.get(f"/recherche{adresse}").text
+    assert "Chercher par détails" in page
+    assert details_ouverts(page) is ouvert
+
+
+def test_erreur_dans_les_details(catalogue):
+    page = catalogue.get("/?tome_min=12&tome_max=3").text
+    assert details_ouverts(page)
+    (cible,) = re.findall(r"<input[^>]* autofocus[^>]*>", page)
+    assert 'id="tome_min"' in cible
+
+
+def proposes(page, champ):
+    """Genres visibles, genres repliés et genres cochés d'un champ."""
+    cases = re.findall(
+        rf'id="{champ}(-autre)?-\d+" name="{champ}" value="([^"]+)"( checked)?', page
+    )
+    return (
+        [genre for autre, genre, _ in cases if not autre],
+        [genre for autre, genre, _ in cases if autre],
+        [genre for _, genre, coche in cases if coche],
+    )
+
+
+@pytest.fixture
+def beaucoup_de_genres(alice):
+    """Genre g01 le plus utilisé, puis g02, et trois genres rares."""
+    frequents = [f"g{rang:02}" for rang in range(1, 13)]
+    listes = [frequents[:nombre] for nombre in range(1, 13)]
+    listes += [frequents, ["western"], ["Électro"], ["fable"]]
+    for rang, genres in enumerate(listes):
+        fiche = {"support": "livre", "titre": f"T{rang}", "genres": genres}
+        assert alice.post(API, json=fiche).status_code == 201
+    return frequents
+
+
+def test_douze_genres_visibles(alice, beaucoup_de_genres):
+    page = alice.get("/recherche").text
+    for champ in ("genre", "genre_sans"):
+        visibles, replies, coches = proposes(page, champ)
+        assert visibles == beaucoup_de_genres
+        # Les accents et les majuscules ne comptent pas dans le classement.
+        assert [genre.lower() for genre in replies] == ["électro", "fable", "western"]
+        assert coches == []
+    assert page.count("Voir les 3 autres genres") == 2
+
+
+def test_genre_choisi_toujours_visible(alice, beaucoup_de_genres):
+    page = alice.get("/recherche?genre=western&genre=g02&genre_sans=fable").text
+    visibles, replies, coches = proposes(page, "genre")
+    assert visibles == [*beaucoup_de_genres, "western"]
+    assert "western" not in replies
+    assert coches == ["g02", "western"]
+    visibles, _, coches = proposes(page, "genre_sans")
+    assert visibles == [*beaucoup_de_genres, "fable"]
+    assert coches == ["fable"]
+    identifiants = re.findall(r'\bid="([^"]+)"', page)
+    assert len(identifiants) == len(set(identifiants))
+
+
+def test_peu_de_genres_rien_a_deplier(catalogue):
+    page = catalogue.get("/recherche").text
+    assert proposes(page, "genre")[0]
+    assert "autres genres" not in page
+
+
+def test_barre_du_catalogue_avec_des_filtres(catalogue):
+    """Elle lance une recherche simple : elle ne montre pas un filtre avancé."""
+    page = catalogue.get("/?q=camus&annee_min=1945").text
+    assert '<label for="q">Nouvelle recherche</label>' in page
+    (barre,) = re.findall(r'<input type="search"[^>]*>', page)
+    assert 'value=""' in barre
+    assert 'aria-describedby="aide-q"' in barre
+    assert "sans les filtres ci-dessous" in page
+    assert "Titre ou personne : camus" in page
+    assert "Modifier la recherche avancée" in page
+
+
+def test_barre_du_catalogue_recherche_simple(catalogue):
+    for adresse, valeur in (("/", ""), ("/?q=camus", "camus")):
+        page = catalogue.get(adresse).text
+        assert '<label for="q">Titre ou personne</label>' in page
+        assert f'value="{valeur}"' in page
+        assert "aide-q" not in page
+
+
 def test_periode_inversee(catalogue):
     reponse = catalogue.get("/?annee_min=1990&annee_max=1980&titre=peste")
     assert reponse.status_code == 400
