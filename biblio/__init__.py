@@ -38,6 +38,12 @@ def create_app(configuration: "Configuration | None" = None) -> "Flask":
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=valeur("serveur.https"),
     )
+    if valeur("serveur.proxy"):
+        from werkzeug.middleware.proxy_fix import ProxyFix
+
+        # Un seul intermédiaire. Sans lui, n'importe qui pourrait choisir
+        # l'adresse IP notée dans le journal : d'où le paramètre.
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=0)
     for message in configuration.avertissements():
         journal.evenement(
             "configuration.douteuse",

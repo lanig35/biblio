@@ -154,6 +154,13 @@ PARAMETRES = {
         Parametre("serveur", "https", "Biblio est servie en HTTPS", False, bool),
         Parametre(
             "serveur",
+            "proxy",
+            "Un serveur comme nginx est placé devant Biblio",
+            False,
+            bool,
+        ),
+        Parametre(
+            "serveur",
             "cle_secrete",
             "Signature des sessions, créée au premier démarrage",
             secret=True,

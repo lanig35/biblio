@@ -1,0 +1,12 @@
+#!/bin/sh
+# « sudo biblio … » : la commande biblio, avec la configuration du service.
+# Installée dans /usr/local/sbin : sans sudo, « biblio » reste votre version
+# de développement.
+if [ "$(id -u)" -ne 0 ]; then
+    echo "À lancer avec sudo." >&2
+    exit 1
+fi
+# Le compte biblio ne peut pas toujours lire le dossier courant.
+cd /
+exec runuser -u biblio -- \
+    env BIBLIO_CONFIG=/etc/biblio/config.ini /opt/biblio/bin/biblio "$@"
