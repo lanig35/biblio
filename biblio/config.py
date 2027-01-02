@@ -190,6 +190,13 @@ PARAMETRES = {
             60,
         ),
         Parametre(
+            "couchdb",
+            "trace",
+            "Trace des requêtes : non, resume ou complet",
+            "non",
+            choix=("non", "resume", "complet"),
+        ),
+        Parametre(
             "comptes",
             "longueur_mot_de_passe",
             "Nombre minimal de caractères d'un mot de passe",

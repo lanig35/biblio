@@ -2,6 +2,7 @@
 
 import logging
 import threading
+import time
 from http.cookiejar import DefaultCookiePolicy
 from typing import Any
 from urllib.parse import quote, urlsplit
@@ -9,6 +10,7 @@ from urllib.parse import quote, urlsplit
 import requests
 from flask import Flask, current_app
 
+from . import trace
 from .config import Configuration
 from .journal import evenement
 
@@ -60,11 +62,17 @@ class ClientCouchDB:
     """
 
     def __init__(
-        self, url: str, utilisateur: str, mot_de_passe: str, delai: int = 10
+        self,
+        url: str,
+        utilisateur: str,
+        mot_de_passe: str,
+        delai: int = 10,
+        trace_: str = "non",
     ) -> None:
         self.url = url.rstrip("/")
         self._auth = (utilisateur, mot_de_passe)
         self._delai = delai
+        self._trace = trace_
         self._local = threading.local()
 
     def _session(self, service: bool = True) -> requests.Session:
@@ -93,9 +101,13 @@ class ClientCouchDB:
 
         Avec `brut`, renvoie les octets reçus à la place du JSON.
         """
-        url = "/".join([self.url, *(quote(partie, safe="") for partie in chemin)])
+        route = "/" + "/".join(quote(partie, safe="") for partie in chemin)
+        url = self.url + route
+        debut = time.perf_counter()
+        statut, octets = None, 0
         try:
             reponse = session.request(methode, url, timeout=self._delai, **options)
+            statut, octets = reponse.status_code, len(reponse.content)
             reponse.raise_for_status()
             contenu = reponse.content if brut else reponse.json()
             return contenu, reponse.cookies.get("AuthSession")
@@ -109,6 +121,16 @@ class ClientCouchDB:
             raise echec from erreur
         except requests.exceptions.RequestException as erreur:
             raise ErreurCouchDB(f"{methode} {url} : {erreur}") from erreur
+        finally:
+            trace.noter(
+                self._trace,
+                methode,
+                route,
+                options,
+                statut=statut,
+                duree=time.perf_counter() - debut,
+                octets=octets,
+            )
 
     def _requete(self, methode: str, *chemin: str, **options: Any) -> Any:
         """Requête faite avec le compte de service."""
@@ -326,6 +348,7 @@ def depuis_configuration(configuration: Configuration) -> ClientCouchDB:
         valeur("couchdb.utilisateur"),
         valeur("couchdb.mot_de_passe"),
         valeur("couchdb.delai"),
+        valeur("couchdb.trace"),
     )
 
 
