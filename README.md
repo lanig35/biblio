@@ -130,6 +130,8 @@ biblio serve                        # http://127.0.0.1:8770
 
 Sauf `/api/v1/sante`, tout demande une connexion.
 
+Pour essayer l'API pas à pas, sur une base de démonstration : [docs/api-curl.md](docs/api-curl.md).
+
 ## Base de démonstration
 
 `biblio admin seed` remplit une base à part avec des documents fictifs, pour essayer Biblio
