@@ -2,6 +2,7 @@
 
 import io
 import json
+import re
 
 import pytest
 from PIL import Image
@@ -179,6 +180,9 @@ def test_mot_de_passe_refuse(
     assert message in reponse.text.replace("&#39;", "'")
     assert "envoye" not in mot_de_passe
     assert "nouveau-secret" not in reponse.text
+    # Le curseur va au champ en erreur, seul de la page.
+    (cible,) = re.findall(r"<input[^>]* autofocus[^>]*>", reponse.text)
+    assert 'aria-invalid="true"' in cible
 
 
 def test_compte_administrateur_du_serveur(navigateur, compte, mot_de_passe):
@@ -214,6 +218,13 @@ def test_photo_refusee(connecte, compte, contenu, message):
     reponse = connecte.post("/profil/photo", data=donnees)
     assert reponse.status_code == 400
     assert message in reponse.text
+    assert re.search(r'<input type="file"[^>]* autofocus>', reponse.text)
+
+
+@pytest.mark.parametrize("fin", ["photo", "photo/retirer", "mot-de-passe"])
+def test_adresse_d_un_formulaire_rechargee(connecte, fin):
+    reponse = connecte.get(f"/profil/{fin}")
+    assert (reponse.status_code, reponse.location) == (302, "/profil")
 
 
 def test_envois_limites(navigateur):

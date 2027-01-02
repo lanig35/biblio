@@ -11,10 +11,11 @@
 {% if aide %}<div id="aide-{{ nom }}" class="form-text">{{ aide }}</div>{% endif %}
 {% endmacro %}
 
-{# Attributs qui relient un champ à ses messages. #}
+{# Attributs qui relient un champ à ses messages. Le premier champ en erreur de la page
+   reçoit le curseur, et le navigateur défile jusqu'à lui. #}
 {% macro liens(nom, erreurs=none, aide=none, enregistre=none) %}
 {%- set decrit = (["erreur-" ~ nom] if erreurs else []) + (["enregistre-" ~ nom] if enregistre else []) + (["aide-" ~ nom] if aide else []) -%}
-{%- if erreurs %} aria-invalid="true"{% endif %}
+{%- if erreurs %} aria-invalid="true"{% if premiere_erreur() %} autofocus{% endif %}{% endif %}
 {%- if decrit %} aria-describedby="{{ decrit | join(' ') }}"{% endif -%}
 {% endmacro %}
 

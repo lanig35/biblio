@@ -36,6 +36,18 @@ def navigation() -> dict[str, list[dict[str, str]]]:
     }
 
 
+@bp.app_template_global()
+def premiere_erreur() -> bool:
+    """Vrai une seule fois par page : pour le premier champ en erreur.
+
+    Ce champ reçoit `autofocus`. Sans cela, la page refusée revient en haut et
+    l'erreur peut rester hors de l'écran.
+    """
+    premiere = not g.get("erreur_ciblee")
+    g.erreur_ciblee = True
+    return premiere
+
+
 @bp.route("/connexion", methods=["GET", "POST"])
 def connexion() -> ResponseReturnValue:
     """Formulaire de connexion."""
