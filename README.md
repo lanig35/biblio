@@ -58,6 +58,7 @@ Une variable d'environnement est prioritaire sur le fichier. Une variable vide e
 | `serveur.adresse` | `BIBLIO_SERVEUR_ADRESSE` | `127.0.0.1` | Adresse d'écoute de Biblio |
 | `serveur.port` | `BIBLIO_SERVEUR_PORT` | `8770` | Port d'écoute de Biblio |
 | `serveur.https` | `BIBLIO_SERVEUR_HTTPS` | `false` | Biblio est servie en HTTPS |
+| `serveur.proxy` | `BIBLIO_SERVEUR_PROXY` | `false` | Un serveur comme nginx est placé devant Biblio |
 | `serveur.cle_secrete` | `BIBLIO_SERVEUR_CLE_SECRETE` | – | Signature des sessions, créée au premier démarrage |
 | `couchdb.url` | `BIBLIO_COUCHDB_URL` | `http://127.0.0.1` | Adresse de CouchDB, sans le port |
 | `couchdb.port` | `BIBLIO_COUCHDB_PORT` | `5984` | Port de CouchDB |
@@ -120,6 +121,9 @@ biblio serve                        # http://127.0.0.1:8770
 ```
 
 `serveur.adresse` à `0.0.0.0` rend Biblio accessible depuis le réseau local.
+
+`biblio serve` convient au développement. Pour une installation durable, avec systemd, Gunicorn et
+nginx : [docs/deploiement.md](docs/deploiement.md).
 
 | Adresse | Contenu |
 |---|---|
