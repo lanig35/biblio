@@ -18,7 +18,7 @@ def create_app(configuration: "Configuration | None" = None) -> "Flask":
     # Imports faits ici pour que la commande « biblio » démarre sans charger Flask.
     from flask import Flask
 
-    from . import acces, api, couchdb, erreurs, journal, web
+    from . import acces, api, couchdb, erreurs, journal, trace, web
     from .config import Configuration
 
     configuration = configuration or Configuration()
@@ -47,6 +47,7 @@ def create_app(configuration: "Configuration | None" = None) -> "Flask":
         )
 
     couchdb.init_app(app)
+    trace.init_app(app)
     acces.init_app(app)
     api.init_app(app)
     erreurs.init_app(app)

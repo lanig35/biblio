@@ -65,6 +65,7 @@ Une variable d'environnement est prioritaire sur le fichier. Une variable vide e
 | `couchdb.mot_de_passe` | `BIBLIO_COUCHDB_MOT_DE_PASSE` | – | Mot de passe du compte de service |
 | `couchdb.base` | `BIBLIO_COUCHDB_BASE` | `biblio` | Base de données de Biblio |
 | `couchdb.delai` | `BIBLIO_COUCHDB_DELAI` | `10` | Attente maximale, en secondes |
+| `couchdb.trace` | `BIBLIO_COUCHDB_TRACE` | `non` | Trace des requêtes : non, resume ou complet |
 | `comptes.longueur_mot_de_passe` | `BIBLIO_COMPTES_LONGUEUR_MOT_DE_PASSE` | `8` | Nombre minimal de caractères d'un mot de passe |
 | `comptes.taille_photo` | `BIBLIO_COMPTES_TAILLE_PHOTO` | `5` | Taille maximale d'une photo de profil, en Mo |
 | `catalogue.documents_par_page` | `BIBLIO_CATALOGUE_DOCUMENTS_PAR_PAGE` | `12` | Documents affichés sur une page du catalogue |
@@ -229,6 +230,28 @@ Un compte ordinaire ne voit que ses propres messages : ajoutez-le au groupe `sys
 
 Le fichier grossit sans limite si `logrotate` n'est pas configuré. Installation, réglage et
 vérification, pour le fichier comme pour rsyslog : [docs/journalisation.md](docs/journalisation.md).
+
+### Voir les requêtes envoyées à CouchDB
+
+`couchdb.trace` vaut `non` par défaut. Pour un seul lancement, dans un terminal :
+
+```bash
+BIBLIO_COUCHDB_TRACE=complet biblio serve
+```
+
+- `resume` : une ligne par requête dans le journal (méthode, adresse, code, durée, taille), puis le
+  total de chaque page.
+- `complet` : en plus, le contenu envoyé, par exemple le sélecteur Mango. Il peut montrer des titres
+  privés et des textes recherchés : il ne s'affiche **que dans le terminal**, jamais dans le journal.
+
+Ni mot de passe ni cookie n'est tracé : le contenu envoyé à `_session` et à `_users` est masqué. Il
+faut `journal.niveau` à `info` ou `debug`. Cela marche aussi avec les commandes `biblio admin` et
+`biblio compte`.
+
+```bash
+journalctl -t biblio BIBLIO_EVENEMENT=couchdb.requete -f   # chaque requête
+journalctl -t biblio BIBLIO_EVENEMENT=couchdb.total -f     # le total par page
+```
 
 ## Tests
 
