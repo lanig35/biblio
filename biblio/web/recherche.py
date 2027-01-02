@@ -9,6 +9,7 @@ from webargs.multidictproxy import MultiDictProxy
 from werkzeug.datastructures import MultiDict
 
 from .. import documents
+from ..fiches import simplifier
 from ..recherche import AU_REPOS, ROLES, Criteres, RechercheSchema
 from ..saisie import SaisieInvalide, controler
 from ..supports import SORTES
@@ -51,6 +52,15 @@ CLASSEMENTS = {
     "ajout": "par date d'ajout, récente d'abord",
 }
 UNITES = {"pages": "pages", "duree": "minutes"}
+GENRES_VISIBLES = 12  # les autres se déplient
+DETAILS = (
+    *(
+        f"{nom}_{borne}"
+        for nom in ("pages", "tome", "duree")
+        for borne in ("min", "max")
+    ),
+    *("langue", "format", "zone", "sans"),
+)
 
 Parametres = list[tuple[str, str]]
 
@@ -145,16 +155,41 @@ def requete_lisible(requete: dict[str, Any] | None) -> str:
     return json.dumps(requete, ensure_ascii=False, indent=2) if requete else ""
 
 
+def repartir(genres: list[str], choisis: list[str]) -> tuple[list[str], list[str]]:
+    """Genres toujours visibles, puis genres à déplier, par ordre alphabétique.
+
+    Les plus utilisés sont visibles, avec ceux que la personne a déjà choisis :
+    un choix caché dans un bloc replié passerait inaperçu.
+    """
+    visibles = [
+        genre
+        for rang, genre in enumerate(genres)
+        if rang < GENRES_VISIBLES or genre in choisis
+    ]
+    autres = [genre for genre in genres if genre not in visibles]
+    return visibles, sorted(autres, key=simplifier)
+
+
 def page_de_recherche(
     parametres: Parametres, erreurs: dict[str, Any] | None = None
 ) -> ResponseReturnValue:
     """Formulaire de recherche avancée, avec les critères déjà choisis."""
+    saisie = MultiDict(parametres)
+    messages = formulaire.aplatir(erreurs or {})
+    genres = [nom for nom, _ in documents.genres()]
     page = render_template(
         "web/recherche.html",
         page_active="catalogue",
-        saisie=MultiDict(parametres),
-        erreurs=formulaire.aplatir(erreurs or {}),
-        genres=[(nom, nom) for nom, _ in documents.genres()],
+        saisie=saisie,
+        erreurs=messages,
+        genres={
+            champ: [
+                [(nom, nom) for nom in groupe]
+                for groupe in repartir(genres, saisie.getlist(champ))
+            ]
+            for champ in ("genre", "genre_sans")
+        },
+        details_ouverts=any(nom in saisie or nom in messages for nom in DETAILS),
         roles=[("", "Tous"), *((role, role) for role in ROLES)],
         supports=SUPPORTS,
         portees=PORTEES,
