@@ -9,7 +9,7 @@
 #}
 {% macro alerte(message, titre=none, categorie="danger", action_url=none, action_libelle=none) %}
 {% set type = categorie if categorie in ["success", "info", "warning", "danger"] else "info" %}
-<div class="alert alert-{{ 'primary' if type == 'info' else type }} d-flex flex-wrap align-items-center gap-3 mb-4" role="{{ 'alert' if type in ['warning', 'danger'] else 'status' }}">
+<div class="alert alert-{{ 'primary' if type == 'info' else type }} d-flex flex-wrap align-items-center gap-3 mb-3" role="{{ 'alert' if type in ['warning', 'danger'] else 'status' }}">
   <div class="flex-grow-1">
     {% if titre %}<strong class="d-block">{{ titre }}</strong>{% endif %}
     {{ message }}
@@ -22,8 +22,8 @@
 
 {# État vide : dit ce qui manque et propose l'action qui y remédie. #}
 {% macro vide(titre, message, action_url=none, action_libelle=none) %}
-<section class="text-center py-5" aria-label="{{ titre }}">
-  <img src="{{ url_for('static', filename='logo.svg') }}" width="68" height="68" alt="" class="mb-4">
+<section class="text-center py-4" aria-label="{{ titre }}">
+  <img src="{{ url_for('static', filename='logo.svg') }}" width="68" height="68" alt="" class="mb-3">
   <h2 class="h4 fw-semibold">{{ titre }}</h2>
   <p class="text-body-secondary">{{ message }}</p>
   {% if action_url and action_libelle %}

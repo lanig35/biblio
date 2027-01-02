@@ -24,8 +24,8 @@
 <body>
 {% block page %}
   <a class="visually-hidden-focusable position-absolute p-3 bg-body" href="#contenu">Aller au contenu</a>
-  <header class="bg-body-tertiary border-bottom border-5 border-primary-subtle">
-    <nav class="container-lg d-flex flex-wrap align-items-center gap-2 gap-md-4 py-3" aria-label="Navigation principale">
+  <header class="bg-body-tertiary border-bottom border-4 border-primary-subtle">
+    <nav class="container-lg d-flex flex-wrap align-items-center gap-2 gap-md-4 py-2" aria-label="Navigation principale">
       <a href="{{ request.script_root }}/" class="d-flex align-items-end gap-2 text-body text-decoration-none">
         <img src="{{ url_for('static', filename='logo.svg') }}" width="28" height="28" alt="">
         <span class="fs-5 fw-bold lh-1">Biblio</span>
@@ -40,7 +40,7 @@
       <div class="ms-auto">{% block session %}{% endblock %}</div>
     </nav>
   </header>
-  <main id="contenu" class="container-lg py-4 py-md-5">
+  <main id="contenu" class="container-lg py-3">
     {% include "messages.html" %}
     {% block contenu %}{% endblock %}
   </main>

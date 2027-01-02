@@ -36,19 +36,19 @@
 
 {% block contenu %}
 {{ ariane([("Catalogue", url_for("web.accueil"))], "Recherche avancée") }}
-<h1 class="fw-bold mb-1">Recherche avancée</h1>
-<p class="text-body-secondary mb-4">Remplissez seulement ce qui vous est utile. Un texte se cherche au début des mots : les accents et les majuscules ne comptent pas.</p>
+<h1 class="h2 fw-bold mb-1">Recherche avancée</h1>
+<p class="text-body-secondary mb-3">Remplissez seulement ce qui vous est utile. Un texte se cherche au début des mots : les accents et les majuscules ne comptent pas.</p>
 
 {% if erreurs %}
-<div class="alert alert-danger mb-4" role="alert">{{ "Un critère est à corriger." if erreurs | length == 1 else erreurs | length ~ " critères sont à corriger." }}</div>
+<div class="alert alert-danger mb-3" role="alert">{{ "Un critère est à corriger." if erreurs | length == 1 else erreurs | length ~ " critères sont à corriger." }}</div>
 {% endif %}
 
 <form action="{{ url_for('web.accueil') }}" role="search" aria-label="Recherche avancée">
-  <section class="row gx-4 gy-0 py-4 py-md-5 border-top" aria-labelledby="t-textes">
-    <div class="col-md-4 mb-3 mb-md-0"><h2 id="t-textes" class="h5 fw-semibold">Textes</h2><p class="text-body-secondary mb-0">Plusieurs mots dans un champ : ils doivent tous s'y trouver.</p></div>
-    <div class="col-md-8 d-flex flex-column gap-3">
+  <section class="row gx-4 gy-0 py-3 border-top" aria-labelledby="t-textes">
+    <div class="col-md-4 mb-2 mb-md-0"><h2 id="t-textes" class="h5 fw-semibold">Textes</h2><p class="text-body-secondary mb-0">Plusieurs mots dans un champ : ils doivent tous s'y trouver.</p></div>
+    <div class="col-md-8 d-flex flex-column gap-2">
       {{ texte("q", "Titre ou personne") }}
-      <div class="row g-3">
+      <div class="row g-2">
         <div class="col-sm-6">{{ texte("titre", "Titre") }}</div>
         <div class="col-sm-6">{{ texte("titre_sans", "Titre sans ces mots") }}</div>
         <div class="col-sm-7">{{ texte("personne", "Personne ou groupe") }}</div>
@@ -61,11 +61,11 @@
     </div>
   </section>
 
-  <section class="row gx-4 gy-0 py-4 py-md-5 border-top" aria-labelledby="t-classement">
-    <div class="col-md-4 mb-3 mb-md-0"><h2 id="t-classement" class="h5 fw-semibold">Classement</h2><p class="text-body-secondary mb-0">Un document sans année est écarté si vous choisissez une période.</p></div>
-    <div class="col-md-8 d-flex flex-column gap-4">
+  <section class="row gx-4 gy-0 py-3 border-top" aria-labelledby="t-classement">
+    <div class="col-md-4 mb-2 mb-md-0"><h2 id="t-classement" class="h5 fw-semibold">Classement</h2><p class="text-body-secondary mb-0">Un document sans année est écarté si vous choisissez une période.</p></div>
+    <div class="col-md-8 d-flex flex-column gap-3">
       <fieldset><legend class="fs-6 mb-2">Supports</legend>{{ boutons("support", supports.items(), saisie.getlist("support")) }}</fieldset>
-      <fieldset><legend class="fs-6 mb-0">Période</legend><div class="row g-3">{{ entre("annee", "De (année)", "À (année)", 4) }}</div></fieldset>
+      <fieldset><legend class="fs-6 mb-0">Période</legend><div class="row g-2">{{ entre("annee", "De (année)", "À (année)", 4) }}</div></fieldset>
       {% if genres.genre[0] %}
       <fieldset>
         <legend class="fs-6 mb-2">Genres</legend>
@@ -80,16 +80,16 @@
     </div>
   </section>
 
-  <section class="row gx-4 gy-0 py-4 py-md-5 border-top" aria-labelledby="t-details">
-    <div class="col-md-4 mb-3 mb-md-0"><h2 id="t-details" class="h5 fw-semibold">Détails</h2><p class="text-body-secondary mb-0">Pages, langue, tome, format, zone, durée, et informations qui manquent.</p></div>
-    <div class="col-md-8 d-flex flex-column gap-4">
+  <section class="row gx-4 gy-0 py-3 border-top" aria-labelledby="t-details">
+    <div class="col-md-4 mb-2 mb-md-0"><h2 id="t-details" class="h5 fw-semibold">Détails</h2><p class="text-body-secondary mb-0">Pages, langue, tome, format, zone, durée, et informations qui manquent.</p></div>
+    <div class="col-md-8 d-flex flex-column gap-3">
       <details{% if details_ouverts %} open{% endif %}>
         <summary class="btn btn-outline-secondary">Chercher par détails</summary>
-        <div class="d-flex flex-column gap-4 mt-4">
-          <fieldset><legend class="fs-6 mb-0">Livre</legend><div class="row g-3">{{ entre("pages", "Pages, au moins", "Pages, au plus") }}<div class="col-12">{{ texte("langue", "Langue d'origine") }}</div></div></fieldset>
-          <fieldset><legend class="fs-6 mb-0">BD</legend><div class="row g-3">{{ entre("tome", "Du tome", "Au tome", 4) }}</div></fieldset>
+        <div class="d-flex flex-column gap-3 mt-3">
+          <fieldset><legend class="fs-6 mb-0">Livre</legend><div class="row g-2">{{ entre("pages", "Pages, au moins", "Pages, au plus") }}<div class="col-12">{{ texte("langue", "Langue d'origine") }}</div></div></fieldset>
+          <fieldset><legend class="fs-6 mb-0">BD</legend><div class="row g-2">{{ entre("tome", "Du tome", "Au tome", 4) }}</div></fieldset>
           <fieldset><legend class="fs-6 mb-0">Disque et DVD</legend>
-            <div class="row g-3">
+            <div class="row g-2">
               <div class="col-6">{{ choix("format", "Format du disque", [("", "Tous"), ("33", "33 tours"), ("45", "45 tours"), ("78", "78 tours")], saisie.format, erreurs=erreurs.format) }}</div>
               <div class="col-6">{{ choix("zone", "Zone du DVD", [("", "Indifférente"), ("toutes", "Toutes zones"), ("1", "1"), ("2", "2"), ("3", "3"), ("4", "4"), ("5", "5"), ("6", "6")], saisie.zone, erreurs=erreurs.zone) }}</div>
               {{ entre("duree", "Film, minutes au moins", "Film, minutes au plus", 4) }}
@@ -101,15 +101,15 @@
     </div>
   </section>
 
-  <section class="row gx-4 gy-0 py-4 py-md-5 border-top" aria-labelledby="t-affichage">
-    <div class="col-md-4 mb-3 mb-md-0"><h2 id="t-affichage" class="h5 fw-semibold">Affichage</h2><p class="text-body-secondary mb-0">Les exclusions et le choix des documents s'appliquent toujours.</p></div>
-    <div class="col-md-8 d-flex flex-column gap-4">
+  <section class="row gx-4 gy-0 py-3 border-top" aria-labelledby="t-affichage">
+    <div class="col-md-4 mb-2 mb-md-0"><h2 id="t-affichage" class="h5 fw-semibold">Affichage</h2><p class="text-body-secondary mb-0">Les exclusions et le choix des documents s'appliquent toujours.</p></div>
+    <div class="col-md-8 d-flex flex-column gap-3">
       <fieldset><legend class="fs-6 mb-2">Critères à respecter</legend>{{ boutons("accord", [("tous", "Tous"), ("un", "Au moins un")], [saisie.accord or "tous"], "radio") }}</fieldset>
       <fieldset><legend class="fs-6 mb-2">Documents</legend>{{ boutons("portee", portees.items(), [saisie.portee or "tous"], "radio") }}</fieldset>
       {{ choix("tri", "Trier par", tris.items(), saisie.tri, erreurs=erreurs.tri) }}
     </div>
   </section>
-  <div class="row gx-4 sticky-bottom bg-body border-top py-3">
+  <div class="row gx-4 sticky-bottom bg-body border-top py-2">
     <div class="col-12 d-flex flex-wrap gap-2">
       <button type="submit" class="btn btn-primary px-4">Rechercher</button>
       <a href="{{ url_for('web.recherche_avancee') }}" class="btn btn-outline-secondary">Tout effacer</a>

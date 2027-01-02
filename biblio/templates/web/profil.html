@@ -3,18 +3,18 @@
 {% from "web/champs.html" import champ %}
 {% block titre %}Mon profil{% endblock %}
 {% block contenu %}
-<h1 class="fw-bold mb-4">Mon profil</h1>
+<h1 class="h2 fw-bold mb-3">Mon profil</h1>
 {% if conflit %}
 {{ alerte("Il a été modifié depuis une autre session. Rechargez-le, puis refaites votre modification.", titre="Votre profil a changé ailleurs", categorie="warning", action_url=url_for("web.profil"), action_libelle="Recharger le profil") }}
 {% endif %}
 
-<section class="row gx-4 gy-0 py-4 py-md-5 border-top" aria-labelledby="t-photo">
-  <div class="col-md-4 mb-3 mb-md-0">
+<section class="row gx-4 gy-0 py-3 border-top" aria-labelledby="t-photo">
+  <div class="col-md-4 mb-2 mb-md-0">
     <h2 id="t-photo" class="h5 fw-semibold">Photo</h2>
     <p class="text-body-secondary mb-0">Elle accompagne votre nom à côté de vos avis.</p>
   </div>
   <div class="col-md-8 d-flex flex-wrap flex-sm-nowrap align-items-start gap-4">
-    <img src="{{ avatar }}" width="112" height="112" class="rounded-circle flex-shrink-0" alt="{{ 'Votre photo de profil' if profil.photo else 'Vos initiales' }}">
+    <img src="{{ avatar }}" width="88" height="88" class="rounded-circle flex-shrink-0" alt="{{ 'Votre photo de profil' if profil.photo else 'Vos initiales' }}">
     <div class="flex-grow-1">
       {% if not profil.photo %}<p>Aucune photo pour l'instant. Vos initiales la remplacent.</p>{% endif %}
       <form method="post" action="{{ url_for('web.changer_photo') }}" enctype="multipart/form-data" aria-labelledby="t-photo">
@@ -23,7 +23,7 @@
         <input type="file" id="photo" name="photo" class="form-control{{ ' is-invalid' if erreurs.photo }}" accept="image/png,image/jpeg,image/webp" required aria-describedby="{{ 'erreur-photo ' if erreurs.photo }}aide-photo"{% if erreurs.photo %} aria-invalid="true"{% if premiere_erreur() %} autofocus{% endif %}{% endif %}>
         {% if erreurs.photo %}<div id="erreur-photo" class="invalid-feedback d-block">{{ erreurs.photo | join(" ") }}</div>{% endif %}
         <div id="aide-photo" class="form-text">PNG, JPEG ou WebP, {{ taille_photo }} Mo au maximum. Elle sera recadrée au carré.</div>
-        <button type="submit" class="btn btn-outline-primary mt-3">Envoyer la photo</button>
+        <button type="submit" class="btn btn-outline-primary mt-2">Envoyer la photo</button>
       </form>
       {% if profil.photo %}
       <form method="post" action="{{ url_for('web.retirer_photo') }}" class="mt-2">
@@ -35,12 +35,12 @@
   </div>
 </section>
 
-<section class="row gx-4 gy-0 py-4 py-md-5 border-top" aria-labelledby="t-identite">
-  <div class="col-md-4 mb-3 mb-md-0">
+<section class="row gx-4 gy-0 py-3 border-top" aria-labelledby="t-identite">
+  <div class="col-md-4 mb-2 mb-md-0">
     <h2 id="t-identite" class="h5 fw-semibold">Identité</h2>
     <p class="text-body-secondary mb-0">Votre nom est visible par les autres utilisateurs du catalogue, pas votre adresse mail.</p>
   </div>
-  <form method="post" action="{{ url_for('web.modifier_profil') }}" class="col-md-8 d-flex flex-column gap-3" aria-labelledby="t-identite">
+  <form method="post" action="{{ url_for('web.modifier_profil') }}" class="col-md-8 d-flex flex-column gap-2" aria-labelledby="t-identite">
     <input type="hidden" name="jeton" value="{{ jeton_csrf() }}">
     <input type="hidden" name="_rev" value="{{ saisie._rev }}">
     {{ champ("identifiant", "Identifiant de connexion", profil.identifiant, lecture=true, aide="L'identifiant ne peut pas être modifié.") }}
@@ -50,15 +50,15 @@
   </form>
 </section>
 
-<section class="row gx-4 gy-0 py-4 py-md-5 border-top" aria-labelledby="t-mdp">
-  <div class="col-md-4 mb-3 mb-md-0">
+<section class="row gx-4 gy-0 py-3 border-top" aria-labelledby="t-mdp">
+  <div class="col-md-4 mb-2 mb-md-0">
     <h2 id="t-mdp" class="h5 fw-semibold">Mot de passe</h2>
     <p class="text-body-secondary mb-0">Il changera aussi pour vos autres applications, qui utilisent le même compte.</p>
   </div>
-  <form method="post" action="{{ url_for('web.changer_mot_de_passe') }}" class="col-md-8 d-flex flex-column gap-3" aria-labelledby="t-mdp">
+  <form method="post" action="{{ url_for('web.changer_mot_de_passe') }}" class="col-md-8 d-flex flex-column gap-2" aria-labelledby="t-mdp">
     <input type="hidden" name="jeton" value="{{ jeton_csrf() }}">
     {{ champ("actuel", "Mot de passe actuel", type="password", erreurs=erreurs.actuel, autocomplete="current-password", requis=true) }}
-    <div class="row g-3">
+    <div class="row g-2">
       <div class="col-sm-6">{{ champ("nouveau", "Nouveau mot de passe", type="password", erreurs=erreurs.nouveau, autocomplete="new-password", requis=true, aide=longueur_minimale ~ " caractères au minimum.") }}</div>
       <div class="col-sm-6">{{ champ("confirmation", "Confirmation", type="password", erreurs=erreurs.confirmation, autocomplete="new-password", requis=true) }}</div>
     </div>
