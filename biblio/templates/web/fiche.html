@@ -4,33 +4,33 @@
 {% block titre %}{{ document.titre }}{% endblock %}
 {% block contenu %}
 {{ ariane([("Catalogue", url_for("web.accueil"))], document.titre) }}
-<div class="row gx-5 gy-4">
-  <div class="col-md-4"><div class="border-bottom border-5 border-primary-subtle">{{ dessin(sorte, 240, 234, "d-block mx-auto mw-100") }}</div></div>
+<div class="row gx-4 gy-3">
+  <div class="col-md-4"><div class="border-bottom border-5 border-primary-subtle">{{ dessin(sorte, 180, 176, "d-block mx-auto mw-100") }}</div></div>
   <div class="col-md-8 text-break">
     <div class="d-flex gap-2 mb-2">{{ badges(sorte, document.prive, "fs-6") }}</div>
-    <h1 class="fw-bold mb-2">{{ document.titre }}</h1>
+    <h1 class="h2 fw-bold mb-2">{{ document.titre }}</h1>
     {% if details.serie or details.tome is defined %}<p class="fs-5 mb-2">{{ details.serie or "" }}{{ ", " if details.serie and details.tome is defined }}{% if details.tome is defined %}tome {{ details.tome }}{% endif %}</p>{% endif %}
     {% if document.createurs %}
-    <ul class="list-unstyled fs-5 mb-4">
+    <ul class="list-unstyled fs-5 mb-3">
       {% for createur in document.createurs %}<li><a href="{{ url_for('web.accueil', personne=createur.nom) }}">{{ createur.nom }}</a> <span class="text-body-secondary">({{ createur.role }})</span></li>{% endfor %}
     </ul>
     {% endif %}
     {% if infos %}
-    <dl class="row gy-2 mb-4 border-top pt-4">
+    <dl class="row gy-1 mb-3 border-top pt-3">
       {% for nom, valeur in infos %}<div class="col-12 d-flex"><dt class="col-5 col-sm-4 fw-normal text-body-secondary">{{ nom }}</dt><dd class="col-7 col-sm-8 mb-0">{% if nom == "Genres" %}{% for genre in document.genres %}<a href="{{ url_for('web.accueil', genre=genre) }}">{{ genre }}</a>{{ ", " if not loop.last }}{% endfor %}{% else %}{{ valeur }}{% endif %}</dd></div>{% endfor %}
     </dl>
     {% endif %}
     {% for titre, texte in [("Résumé", details.resume), ("Synopsis", details.synopsis)] if texte %}
     <h2 class="h5 fw-semibold">{{ titre }}</h2>
-    <div class="mb-4">{% for paragraphe in texte.splitlines() if paragraphe %}<p class="mb-2">{{ paragraphe }}</p>{% endfor %}</div>
+    <div class="mb-3">{% for paragraphe in texte.splitlines() if paragraphe %}<p class="mb-2">{{ paragraphe }}</p>{% endfor %}</div>
     {% endfor %}
     {% if details.pistes %}
     <h2 class="h5 fw-semibold">Pistes</h2>
-    <ol class="mb-4">{% for piste in details.pistes %}<li>{{ piste }}</li>{% endfor %}</ol>
+    <ol class="mb-3">{% for piste in details.pistes %}<li>{{ piste }}</li>{% endfor %}</ol>
     {% endif %}
     {% if details.saisons %}
     <h2 class="h5 fw-semibold">Saisons</h2>
-    <ul class="list-unstyled mb-4">
+    <ul class="list-unstyled mb-3">
       {% for saison in details.saisons %}
       <li class="d-flex py-1"><span class="col-5 col-sm-4">Saison {{ saison.numero }}</span><span class="text-body-secondary">{{ saison.annee or "" }}{{ ", " if saison.annee and saison.episodes }}{% if saison.episodes %}{{ saison.episodes }} épisode{{ "s" if saison.episodes > 1 }}{% endif %}</span></li>
       {% endfor %}

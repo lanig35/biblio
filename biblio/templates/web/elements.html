@@ -6,7 +6,7 @@
 {# Fil d'Ariane. liens : liste de (libellé, adresse) ; courant : page affichée. #}
 {% macro ariane(liens, courant) %}
 <nav aria-label="Fil d'Ariane">
-  <ol class="breadcrumb mb-4">
+  <ol class="breadcrumb mb-2">
     {% for libelle, adresse in liens %}<li class="breadcrumb-item"><a href="{{ adresse }}">{{ libelle }}</a></li>{% endfor %}
     <li class="breadcrumb-item active" aria-current="page">{{ courant }}</li>
   </ol>

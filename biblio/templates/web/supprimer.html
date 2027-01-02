@@ -6,11 +6,11 @@
 {% block contenu %}
 {{ ariane([("Catalogue", url_for("web.accueil")), (document.titre, fiche)], "Supprimer") }}
 {% if conflit %}{{ alerte("Consultez sa fiche avant de confirmer sa suppression.", titre="Ce document vient d'être modifié", categorie="warning", action_url=fiche, action_libelle="Voir la fiche") }}{% endif %}
-<div class="row gx-5 gy-4">
+<div class="row gx-4 gy-3">
   <div class="col-md-4"><div class="border-bottom border-5 border-primary-subtle">{{ dessin(sorte, 180, 176, "d-block mx-auto") }}</div></div>
   <div class="col-md-8 text-break">
-    <h1 class="fw-bold mb-3">Supprimer « {{ document.titre }} » ?</h1>
-    <p class="fs-5 mb-4">{{ sorte.demonstratif[0] | upper }}{{ sorte.demonstratif[1:] }} disparaîtra du catalogue{{ "" if document.prive else " pour tout le monde" }}. Cette action est définitive.</p>
+    <h1 class="h2 fw-bold mb-3">Supprimer « {{ document.titre }} » ?</h1>
+    <p class="fs-5 mb-3">{{ sorte.demonstratif[0] | upper }}{{ sorte.demonstratif[1:] }} disparaîtra du catalogue{{ "" if document.prive else " pour tout le monde" }}. Cette action est définitive.</p>
     <form method="post" class="d-flex flex-wrap gap-2" aria-label="Confirmer la suppression">
       <input type="hidden" name="jeton" value="{{ jeton_csrf() }}">
       <input type="hidden" name="_rev" value="{{ document._rev }}">

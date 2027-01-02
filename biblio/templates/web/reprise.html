@@ -4,10 +4,10 @@
 {% block titre %}Reconnexion{% endblock %}
 {% block contenu %}
 <div class="row"><div class="col-md-8 col-lg-6">
-  <h1 class="fw-bold mb-3">Reconnectez-vous pour enregistrer</h1>
-  <p class="fs-5 mb-4">Votre saisie est conservée. Elle sera enregistrée dès que vous aurez donné votre mot de passe.</p>
+  <h1 class="h2 fw-bold mb-3">Reconnectez-vous pour enregistrer</h1>
+  <p class="fs-5 mb-3">Votre saisie est conservée. Elle sera enregistrée dès que vous aurez donné votre mot de passe.</p>
   {% if erreur %}{{ alerte(erreur, categorie="warning" if code == 503 else "danger") }}{% endif %}
-  <form method="post" action="{{ adresse }}" class="d-flex flex-column gap-3" aria-label="Reconnexion">
+  <form method="post" action="{{ adresse }}" class="d-flex flex-column gap-2" aria-label="Reconnexion">
     <input type="hidden" name="jeton" value="{{ jeton_csrf() }}">
     {% for nom, valeur in champs %}<input type="hidden" name="{{ nom }}" value="{{ valeur }}">
     {% endfor %}

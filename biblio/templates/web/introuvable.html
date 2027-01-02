@@ -1,8 +1,8 @@
 {% extends "web/page.html" %}
 {% block titre %}Document introuvable{% endblock %}
 {% block contenu %}
-<section class="text-center py-5">
-  <div class="d-inline-block px-5 mb-4 border-bottom border-5 border-primary-subtle"><svg width="84" height="82" viewBox="6 10 84 82" class="d-block" aria-hidden="true"><rect x="23" y="17" width="50" height="74" fill="none" stroke="#8C95C9" stroke-width="2" stroke-dasharray="6 5"/></svg></div>
+<section class="text-center py-4">
+  <div class="d-inline-block px-5 mb-3 border-bottom border-5 border-primary-subtle"><svg width="84" height="82" viewBox="6 10 84 82" class="d-block" aria-hidden="true"><rect x="23" y="17" width="50" height="74" fill="none" stroke="#8C95C9" stroke-width="2" stroke-dasharray="6 5"/></svg></div>
   <h1 class="h3 fw-semibold">Ce document est introuvable</h1>
   <p class="text-body-secondary">Il a peut-être été supprimé, ou l'adresse est incomplète.</p>
   <a href="{{ url_for('web.accueil') }}" class="btn btn-primary px-4">Revenir au catalogue</a>

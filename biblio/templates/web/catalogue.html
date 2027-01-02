@@ -4,7 +4,7 @@
 {% block contenu %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
   <div>
-    <h1 class="fw-bold mb-1">Catalogue</h1>
+    <h1 class="h2 fw-bold mb-1">Catalogue</h1>
     {% if page.total and not cherche %}<p class="text-body-secondary mb-0">{{ page.total }} document{{ "s" if page.total > 1 }}, classé{{ "s" if page.total > 1 }} {{ classement }}</p>{% endif %}
   </div>
   {% if page.total or cherche %}<a href="{{ url_for('web.choisir_support') }}" class="btn btn-primary px-4">Ajouter un document</a>{% endif %}
@@ -12,7 +12,7 @@
 
 {% if page.total or cherche %}
 {% set avancee = cherche and not simple %}
-<form action="{{ url_for('web.accueil') }}" role="search" aria-label="Rechercher dans le catalogue" class="mt-4">
+<form action="{{ url_for('web.accueil') }}" role="search" aria-label="Rechercher dans le catalogue" class="mt-3">
   <div class="input-group">
     <div class="form-floating"><input type="search" id="q" name="q" class="form-control" placeholder="Titre ou personne" maxlength="200" value="{{ '' if avancee else criteres.q }}"{% if avancee %} aria-describedby="aide-q"{% endif %}><label for="q">{{ "Nouvelle recherche" if avancee else "Titre ou personne" }}</label></div>
     <button type="submit" class="btn btn-outline-primary px-4">Rechercher</button>
@@ -24,24 +24,24 @@
 
 {% if cherche %}
 {% if not simple and filtres %}
-<div class="d-flex flex-wrap align-items-center gap-2 mt-4" role="group" aria-label="Filtres actifs">
+<div class="d-flex flex-wrap align-items-center gap-2 mt-3" role="group" aria-label="Filtres actifs">
   {% for libelle, sans in filtres %}<a href="{{ sans }}" class="btn btn-sm btn-outline-secondary text-break" aria-label="Retirer le filtre {{ libelle }}">{{ libelle }}<svg width="9" height="9" viewBox="0 0 10 10" class="ms-2" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="2"/></svg></a>{% endfor %}
   <a href="{{ url_for('web.accueil') }}" class="btn btn-sm btn-link">Tout effacer</a>
 </div>
 {% endif %}
-{% if page.total %}<p class="mt-4 mb-0" role="status">{{ page.total }} document{{ "s" if page.total > 1 }}{% if simple %} pour « {{ criteres.q }} »{% elif criteres.accord == "un" %} avec au moins un de ces critères{% endif %}, classé{{ "s" if page.total > 1 }} {{ classement }}</p>{% endif %}
+{% if page.total %}<p class="mt-3 mb-0" role="status">{{ page.total }} document{{ "s" if page.total > 1 }}{% if simple %} pour « {{ criteres.q }} »{% elif criteres.accord == "un" %} avec au moins un de ces critères{% endif %}, classé{{ "s" if page.total > 1 }} {{ classement }}</p>{% endif %}
 {% endif %}
 
 {% if page.total %}
-<ul class="list-unstyled row row-cols-1 row-cols-lg-2 gx-5 gy-0 mb-5">
+<ul class="list-unstyled row row-cols-1 row-cols-md-2 row-cols-xl-3 gx-4 gy-1 mt-2 mb-3">
   {% for document in page.documents %}
   {% set sorte = sorte_de(document) %}
   {% set noms = document.createurs | map(attribute="nom") | unique | list %}
   {% set saisons = document.details.saisons | default([]) | length %}
   <li class="col">
-    <div class="position-relative d-flex align-items-end gap-3 h-100 pt-4 border-bottom border-4 border-primary-subtle">
-      {{ dessin(sorte, 60, 59) }}
-      <div class="flex-grow-1 pb-2 text-break">
+    <div class="position-relative d-flex align-items-end gap-2 h-100 pt-2 border-bottom border-4 border-primary-subtle">
+      {{ dessin(sorte, 48, 47) }}
+      <div class="flex-grow-1 pb-1 text-break lh-sm">
         <a href="{{ url_for('web.fiche', cle=cle_de(document)) }}" class="stretched-link text-body text-decoration-none fw-semibold">{{ document.titre }}</a>
         <div class="text-body-secondary">
           {{- noms[:3] | join(", ") }}{% if noms | length > 3 %} et {{ noms | length - 3 }} autre{{ "s" if noms | length > 4 }}{% endif %}
@@ -50,7 +50,7 @@
         {% set trouvees = pistes(document) %}
         {% if trouvees %}<div class="small text-body-secondary">Piste{{ "s" if trouvees | length > 1 }} : {{ trouvees[:3] | join(", ") }}{% if trouvees | length > 3 %} et {{ trouvees | length - 3 }} autre{{ "s" if trouvees | length > 4 }}{% endif %}</div>{% endif %}
       </div>
-      <div class="d-flex flex-column align-items-end gap-1 flex-shrink-0 pb-2">
+      <div class="d-flex flex-column align-items-end gap-1 flex-shrink-0 pb-1 lh-sm">
         <div class="d-flex gap-1">{{ badges(sorte, document.prive) }}</div>
         {% if document.annee %}<span class="text-body-secondary">{{ document.annee }}</span>{% endif %}
       </div>
@@ -77,16 +77,16 @@
 {% endif %}
 
 {% elif cherche %}
-<section class="text-center py-5">
-  <div class="d-inline-block px-5 mb-4 border-bottom border-5 border-primary-subtle"><svg width="84" height="82" viewBox="6 10 84 82" class="d-block" aria-hidden="true"><rect x="23" y="17" width="50" height="74" fill="none" stroke="#8C95C9" stroke-width="2" stroke-dasharray="6 5"/></svg></div>
+<section class="text-center py-4">
+  <div class="d-inline-block px-5 mb-3 border-bottom border-5 border-primary-subtle"><svg width="84" height="82" viewBox="6 10 84 82" class="d-block" aria-hidden="true"><rect x="23" y="17" width="50" height="74" fill="none" stroke="#8C95C9" stroke-width="2" stroke-dasharray="6 5"/></svg></div>
   <h2 class="h4 fw-semibold text-break" role="status">{% if simple %}Aucun document pour « {{ criteres.q }} »{% else %}Aucun document avec ces critères{% endif %}</h2>
   <p class="text-body-secondary">{% if simple %}Essayez un seul mot, ou vérifiez l'orthographe. Les accents et les majuscules ne comptent pas.{% else %}Retirez un filtre, ou acceptez les documents qui répondent à au moins un critère.{% endif %}</p>
   <a href="{{ url_for('web.accueil') }}" class="btn btn-outline-primary">Revoir tout le catalogue</a>
 </section>
 
 {% else %}
-<section class="text-center py-5">
-  <div class="d-inline-flex align-items-end gap-3 px-4 mb-4 mw-100 border-bottom border-5 border-primary-subtle">
+<section class="text-center py-4">
+  <div class="d-inline-flex align-items-end gap-3 px-4 mb-3 mw-100 border-bottom border-5 border-primary-subtle">
     {% for sorte in sortes if sorte.cle != "serie" %}{{ dessin(sorte, 84, 82, "d-block" if loop.index <= 3 else "d-none d-sm-block") }}{% endfor %}
   </div>
   <h2 class="h4 fw-semibold">L'étagère est vide</h2>
@@ -96,7 +96,7 @@
 {% endif %}
 
 {% if requete and g.utilisateur.administrateur %}
-<details class="mt-5">
+<details class="mt-4">
   <summary class="btn btn-outline-secondary">Voir la requête Mango</summary>
   <p class="mt-3 mb-2">À copier dans Fauxton, sur la page « Run A Query with Mango » de la base. Ce bloc est réservé à l'administrateur.</p>
   <pre class="bg-body-tertiary rounded p-3 mb-0" tabindex="0"><code>{{ requete }}</code></pre>
